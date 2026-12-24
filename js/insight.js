@@ -248,7 +248,7 @@ export const MOT = {
   matt_verpasst: ['Matt verpasst', 'Prüfe in deinem Zug zuerst alle Schachgebote, auch die mit Opfer.', ['mateIn1', 'mateIn2']],
   gewinn_verpasst: ['Gewinn verpasst', 'Reihenfolge vor jedem Zug: Schachgebote, Schlagzüge, Drohungen.', ['hangingPiece', 'fork', 'trappedPiece']],
   eroeffnung: ['Eröffnungsprinzip verletzt', 'Zentrum besetzen, Springer und Läufer entwickeln, rochieren. Erst danach angreifen.', ['opening']],
-  koenig: ['König geschwächt', 'Rochiere früh und lass die Bauern vor dem König stehen.', ['kingsideAttack', 'exposedKing']],
+  koenig: ['König geschwächt', 'Lass die Bauern vor deinem König stehen. Sie sind sein Schutz.', ['defensiveMove']],
   endspiel: ['Endspiel ungenau', 'König aktivieren, Freibauern laufen lassen, Türme hinter die Bauern stellen.', ['endgame', 'promotion']],
   stellung: ['Ungenauer Plan', 'Wenn nichts droht: Verbessere deine schlechteste Figur.', ['middlegame']],
 };

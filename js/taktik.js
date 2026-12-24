@@ -30,11 +30,12 @@ const load = b => (cache[b] ||= fetch(`data/r${b}.json`).then(r => { if (!r.ok) 
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // n Aufgaben rund um das Taktik-Rating pr, leicht darunter beginnend
 export async function pick({ pr, themes, n = 10, seen = [] }) {
-  const S = new Set(seen), mid = Math.max(MIN, Math.min(MAX, Math.floor(pr / 100) * 100)); let out = [];
-  for (const steps of [[0, -100], [100, -200], [200, -300], [300, -400]]) {
+  const S = new Set(seen), mid = Math.max(MIN, Math.min(MAX, Math.floor(pr / 100) * 100)); let out = [], miss = false;
+  for (const steps of [[0, -100], [100, -200], [200, -300], [300, -400], [400, -500], [500, -600], [600, -700]]) {
     const got = await Promise.allSettled(steps.map(d => mid + d).filter(b => b >= MIN && b <= MAX).map(load)); const all = got.filter(x => x.value).flatMap(x => x.value);
-    if (!all.length && !out.length && got.every(x => x.status === 'rejected')) throw Error('offline');
+    miss ||= got.some(x => x.status === 'rejected');
     out.push(...shuffle(all.filter(p => !S.has(p[0]) && (!themes || p[4].split(' ').some(t => themes.includes(t)))))); if (out.length >= n * 2) break;
   }
+  if (!out.length && miss) throw Error('offline');
   return out.sort((a, b) => Math.abs(a[3] - pr + 40) - Math.abs(b[3] - pr + 40)).slice(0, Math.max(n * 3, 30)).sort(() => Math.random() - .5).slice(0, n).sort((a, b) => a[3] - b[3]);
 }
