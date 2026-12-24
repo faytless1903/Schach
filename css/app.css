@@ -1,5 +1,5 @@
-:root{color-scheme:dark;--bg:#000;--deep:#000;--panel:#17181c;--up:#222429;--up2:#3a3b41;--ink:#f3f4f6;--mute:#9da3af;--line:#2a2c32;--go:#f3f4f6;--on:#15171c;--mid:#5f8dce;--navy:#142b4f;--L:#e4e5e9;--D:#5f8dce;--hl:rgba(30,123,255,.86);--sel:#1e7bff}
-[data-board=arc]{--L:#e4e5e9;--D:#5f8dce;--hl:rgba(30,123,255,.86);--sel:#1e7bff}[data-board=holz]{--L:#eed9b6;--D:#b1845c;--hl:rgba(246,226,75,.5);--sel:rgba(246,226,75,.72)}[data-board=grau]{--L:#dcdad5;--D:#8d8f96}
+:root{color-scheme:dark;--bg:#000;--deep:#000;--panel:#17181c;--up:#222429;--up2:#3a3b41;--ink:#f3f4f6;--mute:#9da3af;--line:#2a2c32;--go:#f3f4f6;--on:#15171c;--mid:#4d668f;--navy:#142b4f;--L:#e4e5e9;--D:#4d668f;--hl:rgba(30,123,255,.55);--sel:rgba(30,123,255,.8)}
+[data-board=arc]{--L:#e4e5e9;--D:#4d668f;--hl:rgba(30,123,255,.55);--sel:rgba(30,123,255,.8)}[data-board=holz]{--L:#eed9b6;--D:#b1845c;--hl:rgba(246,226,75,.5);--sel:rgba(246,226,75,.72)}[data-board=grau]{--L:#dcdad5;--D:#8d8f96}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
@@ -257,7 +257,7 @@ a{color:var(--ink)}
 @media(max-width:899px){.wrap{padding-top:18px!important}.home{padding-top:18px}.home .hh{min-height:40px;height:40px}}
 
 /* ===== Farben wie Gym Arc (Weiß-Stil): Schwarz, Weiß, Grau. Blau nur in 4 Stufen:
-   #142b4f Navy-Fläche, #5f8dce Brett und Linien, #1e7bff Markierung auf dem Brett, App-Symbol ===== */
+   #142b4f Navy-Fläche, #4d668f Brett und Linien, #1e7bff Markierung auf dem Brett, App-Symbol ===== */
 #nav button{color:rgba(243,244,246,.5)}#nav button.on,#nav button.on svg{color:var(--ink)}
 .arc{background:none}.arc .btn:not(.go){background:rgba(255,255,255,.12)}
 .arc .rt span,.arc .hbi span{color:rgba(243,244,246,.72)}
