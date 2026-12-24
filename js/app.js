@@ -393,7 +393,7 @@ const gameRow = (g, time) => `<button class="game" data-g="${esc(g.id)}"><span c
 const byDay = l => { let o = '', d = ''; for (const g of l) { const k = day(g.ts); if (k !== d) { o += `${d ? '</div>' : ''}<h2 class="dayh">${k}</h2><div class="list">`; d = k; } o += gameRow(g, true); } return o + '</div>'; };
 const allGames = () => [...S.games, ...S.raw.filter(r => !S.games.some(g => g.id === r.id))].sort((a, b) => a.ts - b.ts);
 // Startbildschirm. Am Handy ein kleines Brett: laufende Partie, sonst die Schlussstellung der letzten
-const homeBoard = () => ['bQ', 'wN', 'wK', 'bR'].map(k => `<i>${pimg(k)}</i>`).join(''); // Vier Felder als Erkennungszeichen, keine Stellung
+const homeBoard = () => ['bK', 'wN', 'wQ', 'bR'].map(k => `<i>${pimg(k)}</i>`).join(''); // Vier Felder als Erkennungszeichen, keine Stellung
 function mini(fen, flip, uci, best) {
   const xy = q => { const f = q.charCodeAt(0) - 97, r = 8 - q[1]; return flip ? [7 - f, 7 - r] : [f, r]; };
   const at = (q, h, k = '') => { const [x, y] = xy(q); return `<i class="${k}" style="left:${x * 12.5}%;top:${y * 12.5}%">${h}</i>`; }; let sq = '', h = '';

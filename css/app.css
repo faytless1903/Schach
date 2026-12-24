@@ -201,8 +201,8 @@ a{color:var(--ink)}
 @media(max-width:899px){
   .home{gap:14px;padding-top:26px}.home .hh{min-height:40px}.home h1{font-size:30px}.hmark{width:40px;height:40px}.hmark .sp-t{--t:40px}
   .arc{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:14px;padding:14px;max-width:560px;width:100%;margin:0 auto}
-  .hb{display:block;position:relative;aspect-ratio:1;border-radius:16px;overflow:hidden;background:var(--L);transition:transform .16s ease-out}.hb:active{transform:scale(.98)}
-  .hb{display:grid;grid-template:1fr 1fr/1fr 1fr}.hb i{display:grid;place-items:center}.hb i:nth-child(2),.hb i:nth-child(3){background:var(--D)}.hb img{width:86%;height:86%;display:block}
+  .hb{display:block;position:relative;aspect-ratio:1;border-radius:16px;overflow:hidden;background:#e4e5e9;transition:transform .16s ease-out}.hb:active{transform:scale(.98)}
+  .hb{display:grid;grid-template:1fr 1fr/1fr 1fr}.hb i{display:grid;place-items:center}.hb i:nth-child(2),.hb i:nth-child(3){background:var(--navy)}.hb img{width:86%;height:86%;display:block}
   .hbr{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px}
   .hbi{display:block;text-align:center;line-height:1.35}
   .arc>.btn,.duo{grid-column:1/-1}.duo{display:grid;grid-template-columns:1.35fr 1fr;gap:8px}.duo .btn{font-size:16.5px;padding:0 6px}
@@ -259,7 +259,7 @@ a{color:var(--ink)}
 /* ===== Farben wie Gym Arc (Weiß-Stil): Schwarz, Weiß, Grau. Blau nur in 4 Stufen:
    #142b4f Navy-Fläche, #3e66a8 Brett und Linien, #1e7bff Markierung auf dem Brett, Symbol-Verlauf ===== */
 #nav button{color:rgba(243,244,246,.5)}#nav button.on,#nav button.on svg{color:var(--ink)}
-.arc,.lead{background:var(--navy)}.arc .btn:not(.go),.lead .btn:not(.go){background:rgba(255,255,255,.12)}
+.lead{background:var(--navy)}.arc{background:none}.arc .btn:not(.go),.lead .btn:not(.go){background:rgba(255,255,255,.12)}
 .arc .rt span,.arc .hbi span,.lead .note{color:rgba(243,244,246,.72)}
 .tiles .hi{background:var(--panel)}.tiles .hi span{color:var(--mute)}
 .kick,.dayh,.topics h3{display:block;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}.kick{color:var(--ink)}.dayh,.topics h3{color:var(--mute)}
@@ -269,3 +269,5 @@ a{color:var(--ink)}
 .pick img{background:var(--D)}.ask form button{color:var(--on)}#ng .btn{color:var(--on)}
 .res.w{background:#14853f}.res.l{background:#c23a40}.res.d{background:#5c626d}
 .pick{border-radius:var(--r)}
+@media(max-width:899px){.arc{padding:4px 0 6px}}
+@media(min-width:900px){.arc{padding:12px 0 8px}}
