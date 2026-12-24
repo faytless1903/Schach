@@ -377,11 +377,11 @@ function homeBoard(c) {
   return `<svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path d="${sq}"/></svg>${h}`;
 }
 function setup(el) {
-  const me = rating(), goal = (Math.floor(me / 200) + 1) * 200, p = Math.max(4, (me - goal + 400) / 4), run = running(), all = allGames(), l = all.slice(-3).reverse(), f = analyse(S.games).focus[0], g = run ? S.cur : l[0];
-  const mine = run && g.moves.at(-1).fen.split(' ')[1] === g.color, info = run ? `<b>${mine || g.hold ? 'Du bist am Zug' : 'Bot ist am Zug'}</b><span>Zug ${Math.ceil(g.moves.length / 2)} gegen ${g.elo}</span>` : g ? `<b class="${g.res === 1 ? 'gw' : g.res ? '' : 'gl'}">${g.res === 1 ? 'Gewonnen' : g.res ? 'Remis' : 'Verloren'}</b><span>Letzte Partie</span>` : '<span>Dein Startrating</span>';
+  const me = rating(), run = running(), all = allGames(), l = all.slice(-3).reverse(), f = analyse(S.games).focus[0], g = run ? S.cur : l[0];
+  const mine = run && g.moves.at(-1).fen.split(' ')[1] === g.color, info = run ? `<b>${mine || g.hold ? 'Du bist am Zug' : 'Bot ist am Zug'}</b><span>Zug ${Math.ceil(g.moves.length / 2)} gegen ${g.elo}</span>` : g ? `<b class="${g.res === 1 ? 'gw' : g.res ? '' : 'gl'}">${g.res === 1 ? 'Gewonnen' : g.res ? 'Remis' : 'Verloren'}</b><span>Letzte Partie</span>` : '';
   el.innerHTML = `<div class="pad stack home"><div class="hh"><h1>Spielen</h1><div class="hmark" aria-hidden="true">${LOGO}</div></div>
   <section class="arc"><button class="hb" ${run ? 'data-a="resume" aria-label="Laufende Partie fortsetzen"' : g ? `data-g="${esc(g.id)}" aria-label="Letzte Partie ansehen"` : 'data-a="new" aria-label="Neue Partie beginnen"'}>${homeBoard(g)}</button>
-  <div class="hbr"><svg class="rs" viewBox="0 0 240 136" role="img" aria-label="Dein Rating ${me}, nächstes Ziel ${goal}"><path class="t" d="M18 122a102 102 0 0 1 204 0"/><path class="f" pathLength="100" style="stroke-dasharray:${p} 200" d="M18 122a102 102 0 0 1 204 0"/><text class="n" x="120" y="98">${me}</text><text class="z" x="120" y="124">Ziel ${goal}</text></svg><p class="hbi">${info}</p></div>
+  <div class="hbr"><p class="rt"><span>Dein Rating</span><b>${me}</b></p>${info ? `<p class="hbi">${info}</p>` : ''}</div>
   ${run ? `<div class="duo"><button class="btn go big" data-a="resume">Partie fortsetzen</button><button class="btn big" data-a="new">Neue Partie</button></div>` : '<button class="btn go big" data-a="new">Neue Partie</button>'}</section>
   <div class="tiles"><button data-go="train" class="hi">${ic('puzzle')}<b>Aufgaben</b><span>dein Niveau</span></button><button data-go="err">${ic('stat')}<b>Fehler</b><span>${f ? MOT[f.mot][0] : 'verstehen'}</span></button></div>
   ${l.length ? `<div><div class="lab"><h2>Letzte Partien</h2><button class="all" data-go="games">Alle</button></div><div class="list">${l.map(gameRow).join('')}</div></div>` : ''}</div>`;
