@@ -393,7 +393,7 @@ const gameRow = (g, time) => `<button class="game" data-g="${esc(g.id)}"><span c
 const byDay = l => { let o = '', d = ''; for (const g of l) { const k = day(g.ts); if (k !== d) { o += `${d ? '</div>' : ''}<h2 class="dayh">${k}</h2><div class="list">`; d = k; } o += gameRow(g, true); } return o + '</div>'; };
 const allGames = () => [...S.games, ...S.raw.filter(r => !S.games.some(g => g.id === r.id))].sort((a, b) => a.ts - b.ts);
 // Startbildschirm. Am Handy ein kleines Brett: laufende Partie, sonst die Schlussstellung der letzten
-const homeBoard = c => { const m = c?.moves.at(-1); return mini(m ? m.fen : START, (c ? c.color : S.cfg.side) === 'b', m?.uci); };
+const homeBoard = () => ['bQ', 'wN', 'wK', 'bR'].map(k => `<i>${pimg(k)}</i>`).join(''); // Vier Felder als Erkennungszeichen, keine Stellung
 function mini(fen, flip, uci, best) {
   const xy = q => { const f = q.charCodeAt(0) - 97, r = 8 - q[1]; return flip ? [7 - f, 7 - r] : [f, r]; };
   const at = (q, h, k = '') => { const [x, y] = xy(q); return `<i class="${k}" style="left:${x * 12.5}%;top:${y * 12.5}%">${h}</i>`; }; let sq = '', h = '';
@@ -407,7 +407,7 @@ function setup(el) {
   const me = rating(), run = running(), all = allGames(), l = all.slice(-3).reverse(), f = analyse(S.games).focus[0], g = run ? S.cur : l[0];
   const mine = run && g.moves.at(-1).fen.split(' ')[1] === g.color, info = run ? `<b>${mine || g.hold ? 'Du bist am Zug' : 'Bot ist am Zug'}</b><span>Zug ${g.moves.at(-1).fen.split(' ')[5]} gegen ${g.elo}</span>` : g ? `<b class="${g.res === 1 ? 'gw' : g.res ? '' : 'gl'}">${g.res === 1 ? 'Gewonnen' : g.res ? 'Remis' : 'Verloren'}</b><span>Letzte Partie</span>` : '';
   el.innerHTML = `<div class="pad stack home"><div class="hh"><h1>Spielen</h1><div class="hmark" aria-hidden="true">${LOGO}</div></div>
-  <section class="arc"><button class="hb" ${run ? 'data-a="resume" aria-label="Laufende Partie fortsetzen"' : g ? `data-g="${esc(g.id)}" aria-label="Letzte Partie ansehen"` : 'data-a="new" aria-label="Neue Partie beginnen"'}>${homeBoard(g)}</button>
+  <section class="arc"><button class="hb" ${run ? 'data-a="resume" aria-label="Laufende Partie fortsetzen"' : g ? `data-g="${esc(g.id)}" aria-label="Letzte Partie ansehen"` : 'data-a="new" aria-label="Neue Partie beginnen"'}>${homeBoard()}</button>
   <div class="hbr"><p class="rt"><span>Dein Rating</span><b>${me}</b></p>${info ? `<p class="hbi">${info}</p>` : ''}</div>
   ${run ? `<div class="duo"><button class="btn go big" data-a="resume">Partie fortsetzen</button><button class="btn big" data-a="new">Neue Partie</button></div>` : '<button class="btn go big" data-a="new">Neue Partie</button>'}</section>
   <div class="tiles"><button data-go="train" class="hi">${ic('puzzle')}<b>Aufgaben</b><span>dein Niveau</span></button><button data-go="err">${ic('stat')}<b>Fehler</b><span>${f ? MOT[f.mot][0] : 'verstehen'}</span></button></div>
