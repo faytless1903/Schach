@@ -497,7 +497,7 @@ function train() {
   $('page').innerHTML = `<div class="wrap"><h1>Üben</h1><div class="card trate"><div><span class="note">Taktik-Rating</span><b>${pr()}</b></div><div><span class="note">Gelöst</span><b>${S.drill.solved || 0}</b></div></div>
   <div class="two"><button class="pick" data-a="tac">${pimg('wQ')}<div><b>Taktik auf deinem Niveau</b><span>10 Aufgaben um ${pr()}, aus echten Lichess-Partien.${again ? ` Davon ${Math.min(3, again)} zum Wiederholen.` : ''}</span></div></button>
   ${f ? `<button class="pick" data-th="${themeOf(f.mot).join(' ')}">${pimg('wB')}<div><b>Dein Schwerpunkt</b><span>${MOT[f.mot][0]}: ${f.n}-mal in deinen Partien. Übe ${themeOf(f.mot).slice(0, 2).map(t => THEMES[t][0]).join(' und ')}.</span></div></button>` : ''}
-  <button class="pick" data-a="own" ${own.length ? '' : 'disabled'}>${pimg('bN')}<div><b>Aus deinen Fehlern</b><span>${own.length ? `${od} fällig, ${own.length} insgesamt. Jede Aufgabe stammt aus deinen Partien.` : 'Nach deiner ersten Partie entstehen hier Aufgaben aus deinen eigenen Fehlern.'}</span></div></button>
+  <button class="pick" data-a="own" ${own.length ? '' : 'disabled'}>${pimg('wN')}<div><b>Aus deinen Fehlern</b><span>${own.length ? `${od} fällig, ${own.length} insgesamt. Jede Aufgabe stammt aus deinen Partien.` : 'Nach deiner ersten Partie entstehen hier Aufgaben aus deinen eigenen Fehlern.'}</span></div></button>
   <button class="pick" data-a="themes">${pimg('wR')}<div><b>Nach Thema</b><span>Such dir ein Motiv aus, zum Beispiel Gabel oder Matt in 2.</span></div></button></div></div>`;
 }
 const err = () => { $('page').innerHTML = `<div class="wrap"><h1>Fehler</h1>${errors()}</div>`; };
