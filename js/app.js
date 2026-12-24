@@ -1,13 +1,14 @@
 import { Chess } from './chess.js';
 import { Engine, val, winP } from './engine.js';
 import { pickMove, botSearch } from './bot.js';
-import { opening } from './openings.js';
-import { CLS, BAD, de, classify, explain, botNote, accuracy, playLine, reason, sent, isThreat, W } from './insight.js';
+import { opening, plan } from './openings.js';
+import { CLS, BAD, de, classify, explain, botNote, accuracy, playLine, reason, sent, isThreat, merke, W } from './insight.js';
 import { Board, IMG, pimg, useSet, setImg } from './board.js';
 import { S, saveCfg, saveCur, saveGame, saveDrill, connect, ratings, rating } from './store.js';
 import { SET_NAMES } from './pieces.js';
 import * as Cloud from './cloud.js';
-import { PUZZLES } from './puzzles.js';
+import { THEMES, mainTheme, pick } from './taktik.js';
+import { analyse, MOT } from './stats.js';
 
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const IC = { play: '<path d="M8 20h8M9 20c0-4 1-6 1-8h4c0 2 1 4 1 8M8.5 12h7"/><circle cx="12" cy="7.5" r="3.5"/>', drill: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>', games: '<path d="M4 6h16M4 12h16M4 18h10"/>', me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>', hint: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c1 1 1 1.500 1 2.500h6c0-1 0-1.500 1-2.500A6 6 0 0 0 12 3z"/>', undo: '<path d="M4 9h11a5 5 0 0 1 0 10h-4M4 9l4-4M4 9l4 4"/>', threat: '<path d="M12 3l9 17H3zM12 10v4M12 17v.1"/>', chat: '<path d="M4 5h16v11H10l-5 4v-4H4z"/>', more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>', left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', send: '<path d="M12 19V5M6 11l6-6 6 6"/>', best: '<path d="M12 4l2.400 5 5.600.7-4.100 3.800 1.100 5.500-5-2.800-5 2.800 1.100-5.500L4 9.700 9.600 9z"/>', full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', back: '<path d="M19 12H5M11 6l-6 6 6 6"/>', next: '<path d="M5 12h14M13 6l6 6-6 6"/>' };
@@ -102,19 +103,21 @@ async function userMove(m) {
   else { const r = await eng.search({ fen: G.fen0, moves: lans(G), depth: eng.slow ? 9 : 14, movetime: 1100 }); if (t !== tok) return; reply = r.lines[0]; afterV = reply ? -val(reply) : 0; }
   const sans = G.moves.map(x => x.san), op = G.fen0 === START ? opening(sans) : { name: '', book: false }; if (op.name) G.op = op.name;
   const prev = prevCap(n0);
+  const fam = op.name.split(':')[0], pl = G.mode === 'learn' && n0 > 2 && fam && G.fam !== fam ? plan(op.name, G.color) : ''; if (pl) G.fam = fam;
   const k = classify({ fen, before, afterV, reply, move: mv, book: op.book, legalCount: legal, prev });
   const ex = explain({ fen, move: mv, before, reply, afterV, prev, cls: k.cls, ply: n0, sans });
-  Object.assign(node, { v: G.color === 'w' ? afterV : -afterV, cls: k.cls, loss: +k.loss.toFixed(4), note: ex.note, sol: ex.solution, best: before[0]?.pv.slice(0, 7), reply: reply?.pv.slice(0, 7), alt: before.slice(0, 3).map(l => ({ pv: l.pv.slice(0, 5), cp: l.cp, mate: l.mate })) });
+  if (pl && k.cls === 'book') ex.note = `${op.name}. Dein Plan: ${pl}`;
+  Object.assign(node, { v: G.color === 'w' ? afterV : -afterV, cls: k.cls, loss: +k.loss.toFixed(4), note: ex.note, sol: ex.solution, mot: ex.mot, best: before[0]?.pv.slice(0, 7), reply: reply?.pv.slice(0, 7), alt: before.slice(0, 3).map(l => ({ pv: l.pv.slice(0, 5), cp: l.cp, mate: l.mate })) });
   thinking = false; if (view === G.moves.length) barFor(view);
   if (over) return finish();
   if (BAD.has(k.cls)) {
-    snd('bad'); G.slips.push({ fen, uci: mv.lan, best: node.best, cls: k.cls, note: ex.note, sol: ex.solution });
+    snd('bad'); G.slips.push({ fen, uci: mv.lan, best: node.best, cls: k.cls, note: ex.note, sol: ex.solution, mot: ex.mot, loss: node.loss });
     if (G.mode === 'learn' && S.cfg.pause) { G.hold = true; saveCur(G); holdSay(node); renderAll(); think(); return; }
   }
   say(ex.note, node); saveCur(G); renderAll();
   botTurn();
 }
-function holdSay(n) { say(n.note, n, [['Nochmal', retry, 1], ['Lösung', () => { n.sol && say(n.note + ' ' + n.sol, n, [['Nochmal', retry, 1], ['Weiter', cont]]); deco = { arrows: arrow(n.best, G.moves.length - 1) }; view = G.moves.length - 1; renderBoard(); }], ['Weiter', cont]]); }
+function holdSay(n) { say(n.note, n, [['Nochmal', retry, 1], ['Lösung', () => { n.sol && say(`${n.sol} ${merke(n.mot)}`, n, [['Nochmal', retry, 1], ['Weiter', cont]]); deco = { arrows: arrow(n.best, G.moves.length - 1) }; view = G.moves.length - 1; renderBoard(); }], ['Weiter', cont]]); }
 function cont() { if (!G.hold) return; G.hold = false; tok++; liv?.stop(); deco = {}; view = G.moves.length; renderAll(); say('Alles klar, weiter geht’s.'); botTurn(); }
 function retry() { if (!G.hold) return; G.hold = false; G.help = true; pop(1); say('Neuer Versuch. Prüfe vor dem Ziehen: Was wird danach angegriffen?'); go(); }
 function pop(k) { tok++; liv?.stop(); while (k-- > 0 && G.moves.length) { C.undo(); G.moves.pop(); } if (G.fen0 === START) G.op = opening(G.moves.map(m => m.san)).name; thinking = false; pre = null; hintLv = 0; deco = {}; view = G.moves.length; saveCur(G); renderAll(); }
@@ -205,7 +208,7 @@ function renderTip() {
 }
 $('tip').onclick = () => {
   const p = tipPly(); if (!p) return; const m = G.moves[p - 1]; if (tipOpen) return jumpLive();
-  jump(p - 1); tipOpen = true; deco = { arrows: arrow(m.best, p - 1) }; renderBoard(); renderTip(); say(m.sol || `Besser war ${de(playLine(fenAt(p - 1), m.best, 1)[0].san)}.`);
+  jump(p - 1); tipOpen = true; deco = { arrows: arrow(m.best, p - 1) }; renderBoard(); renderTip(); say(`${m.sol || `Besser war ${de(playLine(fenAt(p - 1), m.best, 1)[0].san)}.`} ${merke(m.mot)}`);
 };
 function closeTip() { if (!tipOpen) return; tipOpen = false; const p = tipPly(), m = p && G.moves[p - 1]; if (m) say(m.note, m); }
 
@@ -232,7 +235,7 @@ function jump(n) {
   closeTip();
   view = Math.max(0, Math.min(G.moves.length, n)); deco = {}; if (phase === 'review') { const m = G.moves[view - 1];
     if (!m) say(`${G.op || 'Partie'}: Geh Zug für Zug durch. Mit dem Stern siehst du jeweils den besten Zug.`);
-    else say((m.sol && m.by === 'u' ? m.sol + ' ' : '') + (m.by === 'b' ? `Mein Zug ${de(m.san)}. ` : '') + (m.by === 'b' ? (m.note.replace(/^Ich spiele [^.]*\./, '').trim()) : m.note || '') + (m.sol && m.by === 'b' ? ' ' + m.sol : ''), m, m.by === 'u' && BAD.has(m.cls) ? [['Ab hier spielen', () => fromHere(view - 1)]] : []);
+    else say((m.sol && m.by === 'u' ? m.sol + ' ' : '') + (m.by === 'b' ? `Mein Zug ${de(m.san)}. ` : '') + (m.by === 'b' ? (m.note.replace(/^Ich spiele [^.]*\./, '').trim()) : m.note || '') + (m.sol && m.by === 'b' ? ' ' + m.sol : '') + (m.by === 'u' && BAD.has(m.cls) && m.mot ? ' ' + merke(m.mot) : ''), m, m.by === 'u' && BAD.has(m.cls) ? [['Ab hier spielen', () => fromHere(view - 1)]] : []);
     if (m?.best && BAD.has(m.cls)) deco = { arrows: arrow(m.best, view - 1), before: true };
   } renderBoard(); renderBars(); renderMoves(); renderActs(); barFor(view); renderTip();
 }
@@ -243,29 +246,55 @@ function nextSlip() { const i = G.moves.findIndex((m, k) => k >= view && m.by ==
 const DAY = 864e5, IV = [0, 1, 3, 7, 21];
 function ownSet(g) { const seen = new Set(), o = []; for (const x of (g ? [g] : [...S.games].reverse())) for (const s of x.slips || []) if (s.best?.length && !seen.has(s.fen)) { seen.add(s.fen); o.push({ ...s, key: 'o:' + s.fen }); } return o; }
 const due = k => !(S.drill[k]?.due > Date.now());
-function startDrill(kind, g) {
-  let set = kind === 'own' ? ownSet(g) : PUZZLES.map(p => ({ fen: p[0], best: p[1].split(' '), th: p[2], key: 'p:' + p[0] }));
-  if (!g) { const d = set.filter(p => due(p.key)); if (d.length) set = d; if (kind !== 'own') set.sort((a, b) => (S.drill[a.key]?.n || 0) - (S.drill[b.key]?.n || 0)); }
-  if (!set.length) return toast('Hier gibt es noch nichts zu üben'); tok++; liv?.stop(); clearInterval(clk); D = { set: set.slice(0, 15), i: 0, kind, ok: 0 }; loadDrill();
+const pr = () => S.drill.pr || Math.max(500, Math.min(1900, rating() + 150)); // Taktik-Rating, startet etwas über dem Spielrating
+const lich = p => { const c = new Chess(p[1]), u = p[2].split(' '); const m = c.move({ from: u[0].slice(0, 2), to: u[0].slice(2, 4), promotion: u[0][4] }); return { l: p, setup: { san: m.san, uci: m.lan, fen: c.fen(), by: 'b' }, fen0: p[1], fen: c.fen(), best: u.slice(1), rating: p[3], theme: mainTheme(p[4]), key: 'l:' + p[0] }; };
+let loading = false;
+async function startDrill(kind, g, themes) {
+  if (loading) return; let set;
+  if (kind === 'own') { set = ownSet(g).map(p => ({ ...p, fen0: p.fen })); if (!g) { const d = set.filter(p => due(p.key)); if (d.length) set = d; } set = set.slice(0, 15); }
+  else {
+    loading = true; toast('Aufgaben werden geladen');
+    try {
+      const again = Object.entries(S.drill).filter(([k, v]) => k.startsWith('l:') && v?.p && v.due <= Date.now() && (!themes || v.p[4].split(' ').some(t => themes.includes(t)))).slice(0, 3).map(([, v]) => v.p);
+      set = [...again, ...await pick({ pr: pr(), themes, n: 10 - again.length, seen: [...(S.drill.seen || []), ...again.map(p => p[0])] })].map(lich);
+    } catch { loading = false; return toast('Keine Verbindung. Aufgaben brauchen beim ersten Mal Internet.'); }
+    loading = false;
+  }
+  if (!set.length) return toast('Hier gibt es noch nichts zu üben'); tok++; liv?.stop(); clearInterval(clk); $('toast').classList.remove('on'); D = { set, i: 0, kind, ok: 0, themes }; loadDrill();
 }
 function loadDrill() {
-  const p = D.set[D.i]; phase = 'drill'; D.st = 'go'; D.miss = false; D.lv = 0; D.k = 0; const col = p.fen.split(' ')[1]; G = { fen0: p.fen, moves: [], color: col, chat: [], drill: true, elo: 0 }; C = new Chess(p.fen); view = 0; deco = {}; route('play', true); board.setFlip(col === 'b');
-  say(`${col === 'w' ? 'Weiß' : 'Schwarz'} am Zug. ${D.kind === 'own' ? 'Hier hast du dich in einer Partie vertan. Was ist besser?' : p.th === 'Matt in 1' ? 'Setze in einem Zug matt!' : p.th?.startsWith('Matt') ? 'Finde das erzwungene Matt!' : 'Finde den Zug, der Material gewinnt!'}`); setBar(null); renderAll();
+  const p = D.set[D.i], t = ++tok; phase = 'drill'; D.st = p.setup ? 'wait' : 'go'; D.miss = false; D.lv = 0; D.k = 0; D.b = p.setup ? 1 : 0; const col = p.fen.split(' ')[1]; G = { fen0: p.fen0, moves: [], color: col, drill: true, elo: 0 }; C = new Chess(p.fen0); view = 0; deco = {}; route('play', true); board.setFlip(col === 'b');
+  say(`${col === 'w' ? 'Weiß' : 'Schwarz'} am Zug. ${D.kind === 'own' ? 'Hier hast du dich in einer Partie vertan. Was ist besser?' : p.theme.startsWith('mateIn') ? `Finde das ${THEMES[p.theme][0]}!` : 'Finde den besten Zug!'}`); setBar(null); renderAll();
+  if (p.setup) setTimeout(() => { if (t !== tok) return; const u = p.setup.uci; C.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); G.moves.push(p.setup); view = 1; D.st = 'go'; mvSnd(p.setup); renderAll(); }, 550);
 }
-const mateLeft = p => (p.th?.startsWith('Matt') ? Math.ceil((p.best.length - D.k) / 2) : 0);
+function rate(win) { // Taktik-Rating: nur der erste Versuch zählt
+  const p = D.set[D.i]; if (!p.l || D.rated) return; D.rated = true; const a = pr(), e = 1 / (1 + 10 ** ((p.rating - a) / 400)), c = (S.drill.pc = (S.drill.pc || 0) + 1);
+  S.drill.pr = Math.max(400, Math.round(a + (c < 20 ? 44 : 22) * ((win ? 1 : 0) - e))); D.diff = S.drill.pr - a; S.drill.seen = [...(S.drill.seen || []), p.l[0]].slice(-3000);
+}
+const themeTip = p => (p.theme ? ` ${THEMES[p.theme][0]}: ${THEMES[p.theme][1]}` : '');
 async function drillMove(m) {
   if (D.st !== 'go') return; const p = D.set[D.i], fen = C.fen(), mv = C.move({ from: m.from, to: m.to, promotion: m.promotion }), t = ++tok; mvSnd(mv); G.moves.push({ san: mv.san, uci: mv.lan, fen: C.fen(), by: 'u' }); view = G.moves.length; deco = {}; D.st = 'wait'; renderBoard(); renderActs();
-  const sol = p.best; let ok = mv.lan === sol[D.k] || C.isCheckmate(), v = null;
-  if (!ok) { await engReady; const a = await eng.search({ fen, depth: 12, movetime: 900 }), b = C.isGameOver() ? null : await eng.search({ fen: C.fen(), depth: 12, movetime: 900 }); if (t !== tok) return; const bv = val(a.lines[0]), av = b?.lines[0] ? -val(b.lines[0]) : 0; v = av; const need = mateLeft(p) - 1, bl = b?.lines[0]; ok = mateLeft(p) ? !!bl && bl.mate < 0 && -bl.mate <= need : winP(bv) - winP(av) < .04; if (ok) D.off = true; }
-  if (!ok) { snd('bad'); D.miss = true; D.st = 'no'; say(`${de(mv.san)} ist es noch nicht. Schau noch einmal auf alle Schachgebote, Schlagzüge und Drohungen.`, { cls: 'mistake' }, [['Nochmal', () => { C.undo(); G.moves.pop(); view = G.moves.length; D.st = 'go'; deco = {}; say('Versuch es noch einmal.'); renderAll(); }, 1], ['Lösung zeigen', drillSolve]]); return renderAll(); }
-  const more = D.kind !== 'own' && !C.isGameOver() && !D.off && sol.length > D.k + 2 && p.th?.startsWith('Matt');
-  if (more) { D.k += 2; await sleep(450); if (t !== tok) return; const u = sol[D.k - 1], x = C.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); mvSnd(x); G.moves.push({ san: x.san, uci: x.lan, fen: C.fen(), by: 'b' }); view = G.moves.length; D.st = 'go'; say('Richtig! Weiter, wie geht es zu Ende?', { cls: 'best' }); return renderAll(); }
-  snd('good'); done(true); const best = mv.lan === sol[D.k]; say(best ? `${de(mv.san)} ist richtig.${sent(reason(fen, sol.slice(D.k), { mate: mateLeft(p) || null }))}` : `${de(mv.san)} ist genauso stark.`, { cls: C.isCheckmate() || mv.lan === sol[D.k] ? 'best' : 'excellent' }, nextBtn()); renderAll();
+  const sol = p.best, exact = mv.lan === sol[D.k]; let ok = exact || C.isCheckmate();
+  if (!ok && !p.l) { await engReady; const a = await eng.search({ fen, depth: 12, movetime: 900 }), b = C.isGameOver() ? null : await eng.search({ fen: C.fen(), depth: 12, movetime: 900 }); if (t !== tok) return; ok = winP(val(a.lines[0])) - winP(b?.lines[0] ? -val(b.lines[0]) : 0) < .04; }
+  if (!ok) { snd('bad'); if (!D.miss && !D.lv) rate(false); D.miss = true; D.st = 'no'; say(`${de(mv.san)} ist es noch nicht. Schau noch einmal auf alle Schachgebote, Schlagzüge und Drohungen.`, { cls: 'mistake' }, [['Nochmal', () => { C.undo(); G.moves.pop(); view = G.moves.length; D.st = 'go'; deco = {}; say('Versuch es noch einmal.'); renderAll(); }, 1], ['Lösung zeigen', drillSolve]]); return renderAll(); }
+  if (p.l && !C.isGameOver() && sol.length > D.k + 2) {
+    D.k += 2; say('Richtig!', { cls: 'best' }); await sleep(420); if (t !== tok) return; const u = sol[D.k - 1], x = C.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); mvSnd(x); G.moves.push({ san: x.san, uci: x.lan, fen: C.fen(), by: 'b' }); view = G.moves.length; D.st = 'go'; say('Richtig! Wie geht es weiter?', { cls: 'best' }); return renderAll();
+  }
+  snd('good'); if (!D.miss && !D.lv) rate(true); done(true); say(exact || C.isCheckmate() ? `${de(mv.san)} ist richtig.${sent(reason(fen, [mv.lan, ...sol.slice(D.k + 1)]))}${themeTip(p)}` : `${de(mv.san)} ist genauso stark.`, { cls: 'best' }, nextBtn()); renderAll();
 }
-function done(ok) { D.off = false; D.st = 'done'; const k = D.set[D.i].key, r = S.drill[k] || { n: 0 }; r.n = ok && !D.miss && !D.lv ? Math.min(4, r.n + 1) : 0; r.due = Date.now() + IV[r.n] * DAY; S.drill[k] = r; if (ok && !D.miss && !D.lv) D.ok++; if (ok) S.drill.solved = (S.drill.solved || 0) + 1; saveDrill(); }
-const nextBtn = () => [[D.i + 1 < D.set.length ? 'Nächste Aufgabe' : 'Fertig', () => { if (++D.i < D.set.length) loadDrill(); else { toast(`${D.ok} von ${D.set.length} auf Anhieb gelöst`); D = null; G = null; phase = 'setup'; route('train'); } }, 1]];
-function drillHint() { if (D.st !== 'go') return; const u = D.set[D.i].best[D.k]; D.lv = 1; deco = { marks: [{ sq: u.slice(0, 2), c: 'sqi' }] }; say('Diese Figur macht den entscheidenden Zug.', null, [['Lösung zeigen', drillSolve]]); renderBoard(); }
-function drillSolve() { const p = D.set[D.i]; tok++; while (G.moves.length > D.k) { C.undo(); G.moves.pop(); } view = G.moves.length; const f = C.fen(), u = p.best[D.k]; D.miss = true; done(false); const m = playLine(f, [u], 1)[0]; deco = { arrows: [{ from: m.from, to: m.to, c: '#6fae3f' }] }; say(`Die Lösung ist ${de(m.san)}.${sent(reason(f, p.best.slice(D.k), { mate: mateLeft(p) || null }))}`, null, nextBtn()); renderAll(); }
+function done(ok) {
+  D.st = 'done'; const p = D.set[D.i], k = p.key, r = S.drill[k] || { n: 0 }, clean = ok && !D.miss && !D.lv; r.n = clean ? Math.min(4, r.n + 1) : 0; r.due = Date.now() + (clean ? IV[r.n] : p.l ? 1 : 0) * DAY;
+  if (!p.l) S.drill[k] = r; else if (!clean) S.drill[k] = { ...r, p: p.l }; else if (S.drill[k]) { if (r.n >= 3) delete S.drill[k]; else S.drill[k] = r; } // nur Verpatztes wiederholen
+  if (clean) D.ok++; if (ok) S.drill.solved = (S.drill.solved || 0) + 1; saveDrill();
+}
+const quitDrill = () => { const d = D; D = null; G = null; tok++; phase = 'setup'; route('train'); return d; };
+const nextBtn = () => [[D.i + 1 < D.set.length ? 'Nächste Aufgabe' : 'Fertig', nextDrill, 1]];
+function nextDrill() { D.rated = false; D.diff = null; if (++D.i < D.set.length) return loadDrill(); const d = quitDrill(); toast(`${d.ok} von ${d.set.length} auf Anhieb gelöst`); }
+function drillHint() { if (D.st !== 'go') return; const p = D.set[D.i], u = p.best[D.k]; if (!D.miss && !D.lv) rate(false); D.lv = 1; deco = { marks: [{ sq: u.slice(0, 2), c: 'sqi' }] }; say(`Diese Figur macht den entscheidenden Zug.${p.theme && !p.theme.startsWith('mateIn') ? ` Thema: ${THEMES[p.theme][0]}.` : ''}`, null, [['Lösung zeigen', drillSolve]]); renderBoard(); }
+function drillSolve() {
+  if (D.st === 'wait' || D.st === 'done') return; const p = D.set[D.i]; tok++; if (!D.miss && !D.lv) rate(false); while (G.moves.length > D.k + D.b) { C.undo(); G.moves.pop(); } view = G.moves.length; const f = C.fen(), rest = p.best.slice(D.k); D.miss = true; done(false);
+  const l = playLine(f, rest, 9), m = l[0]; deco = { arrows: [{ from: m.from, to: m.to, c: '#6fae3f' }] }; say(`Die Lösung ist ${l.length > 1 && p.l ? l.map(x => de(x.san)).join(' ') : de(m.san)}.${sent(reason(f, rest))}${themeTip(p)}`, null, nextBtn()); renderAll();
+}
 
 /* ---------- Darstellung ---------- */
 const board = new Board($('board'), {
@@ -290,7 +319,7 @@ function renderBars() {
     const mine = s === G.color, o = other(s); let d = 0, h = ''; const got = t => cnt[o === 'w' ? t.toUpperCase() : t] || 0, have = t => cnt[s === 'w' ? t.toUpperCase() : t] || 0;
     for (const t in full) { d += (have(t) - got(t)) * W[t]; for (let i = got(t); i < full[t]; i++) h += `<img src="${IMG[o + t.toUpperCase()]}" alt="">`; }
     if (G.fen0 !== START) h = '';
-    $(id).innerHTML = `<div class="ava ${mine ? '' : 'c'}">${pimg(mine ? s + 'K' : 'wN')}</div><div><div class="nm">${mine ? 'Du' : phase === 'drill' ? 'Gegner' : 'Coach'} <small>${phase === 'drill' ? '' : mine ? G.my || rating() : G.elo}</small></div><div class="cap">${h}${d > 0 ? `<u>+${d}</u>` : ''}</div></div>` + (G.clk ? `<div class="clk" data-clk="${s}"></div>` : !mine && thinking && phase === 'play' ? '<div class="think dots">denkt nach</div>' : '');
+    $(id).innerHTML = `<div class="ava ${mine ? '' : 'c'}">${pimg(mine ? s + 'K' : 'wN')}</div><div><div class="nm">${mine ? 'Du' : phase === 'drill' ? D.set[D.i].l ? 'Aufgabe' : 'Gegner' : 'Coach'} <small>${phase === 'drill' ? D.set[D.i].l ? mine ? 'Taktik ' + pr() + (D.diff ? ` <span class="${D.diff > 0 ? 'up' : 'dn'}">${D.diff > 0 ? '+' : '−'}${Math.abs(D.diff)}</span>` : '') : D.set[D.i].rating : '' : mine ? G.my || rating() : G.elo}</small></div><div class="cap">${h}${d > 0 ? `<u>+${d}</u>` : ''}</div></div>` + (G.clk ? `<div class="clk" data-clk="${s}"></div>` : !mine && thinking && phase === 'play' ? '<div class="think dots">denkt nach</div>' : '');
   }; bar('pTop', board.flip ? 'w' : 'b'); bar('pBot', board.flip ? 'b' : 'w'); if (G.clk) drawClk();
 }
 const mvBtn = (m, i) => { const c = m.cls && (phase === 'review' || m.by === 'u') && CLS[m.cls]; return `<button class="mv${view === i + 1 ? ' on' : ''}" data-n="${i + 1}">${esc(de(m.san))}${c && !['good', 'excellent', 'forced', 'book', 'best'].includes(m.cls) ? `<i style="color:${c[2]}">${c[1]}</i>` : ''}</button>`; };
@@ -310,9 +339,9 @@ function renderActs() {
 }
 function renderSide() {
   const el = $('side'); document.body.dataset.board = S.cfg.board; if (phase === 'setup') return setup(el); if (!G) return; el.classList.toggle('open', sideOpen);
-  if (phase === 'drill') { el.innerHTML = `<div class="pad stack"><h2>${D.kind === 'own' ? 'Aus deinen Fehlern' : 'Taktik'}</h2><p>Aufgabe ${D.i + 1} von ${D.set.length}${D.st === 'done' && D.set[D.i].th ? ' · ' + esc(D.set[D.i].th) : ''}</p><p class="note">Auf Anhieb gelöste Aufgaben kommen nach 1, 3, 7 und 21 Tagen wieder, falsch gelöste sofort.</p></div>`; return; }
+  if (phase === 'drill') { const p = D.set[D.i]; el.innerHTML = `<div class="tabs"><button class="on">${D.kind === 'own' ? 'Aus deinen Fehlern' : 'Taktik'}</button><button class="x" data-t="x" aria-label="Schließen">${ic('x')}</button></div><div class="pad stack"><p>Aufgabe ${D.i + 1} von ${D.set.length}</p>${p.l ? `<div class="acc" style="padding:0"><div><span>Dein Taktik-Rating</span><b>${pr()}${D.diff ? `<small class="${D.diff > 0 ? 'up' : 'dn'}">${D.diff > 0 ? '+' : '−'}${Math.abs(D.diff)}</small>` : ''}</b></div><div><span>Diese Aufgabe</span><b>${p.rating}</b></div></div>` : ''}${D.st === 'done' && p.theme ? `<div class="lesson"><b>${THEMES[p.theme][0]}</b><p>${THEMES[p.theme][1]}</p></div>` : ''}<p class="note">${p.l ? 'Verpatzte Aufgaben kommen nach 1, 3 und 7 Tagen wieder. Nur der erste Versuch zählt fürs Taktik-Rating.' : 'Was du auf Anhieb löst, kommt nach 1, 3, 7 und 21 Tagen wieder.'}</p></div>`; return; }
   let h = `<div class="tabs"><button data-t="moves" class="${tab === 'moves' ? 'on' : ''}">${phase === 'review' ? 'Analyse' : 'Züge'}</button><button class="x" data-t="x" aria-label="Schließen">${ic('x')}</button></div>`;
-  if (G.op) h += `<div class="op">${esc(G.op)}</div>`;
+  if (G.op) h += `<div class="op"><b>${esc(G.op)}</b>${G.fen0 === START ? `<span>${esc(plan(G.op, G.color))}</span>` : ''}</div>`;
   {
     h += '<div class="pbody">'; if (phase === 'review') {
       h += `<div class="acc"><div><span>Deine Genauigkeit</span><b>${pct(G.acc?.u)}</b></div><div><span>Coach (${G.elo})</span><b>${pct(G.acc?.b)}</b></div></div>`; }
@@ -353,8 +382,8 @@ $('strip').onclick = e => { const b = e.target.closest('[data-n]'); if (b) jump(
 $('acts').onclick = e => {
   const a = e.target.closest('button')?.dataset.a; if (!a) return;
   ({ hint, undo: takeback, threat: showThreat, prev: () => jump(view - 1), next: () => jump(view + 1), slip: nextSlip, home: () => { G = null; tok++; phase = 'setup'; route('play'); },
-    best: () => { const m = G.moves[view - 1]; if (m?.best) { deco = deco.arrows ? {} : { arrows: arrow(m.best, view - 1) }; renderBoard(); if (deco.arrows) toast('Grün: der beste Zug an dieser Stelle'); } }, side: () => { sideOpen = true; renderSide(); }, menu, quit: () => { D = null; G = null; tok++; phase = 'setup'; route('train'); }, solve: drillSolve,
-    skip: () => { tok++; if (++D.i < D.set.length) { loadDrill(); } else { D = null; G = null; phase = 'setup'; route('train'); } } })[a]?.();
+    best: () => { const m = G.moves[view - 1]; if (m?.best) { deco = deco.arrows ? {} : { arrows: arrow(m.best, view - 1) }; renderBoard(); if (deco.arrows) toast('Grün: der beste Zug an dieser Stelle'); } }, side: () => { sideOpen = true; renderSide(); }, menu, quit: quitDrill, solve: drillSolve,
+    skip: () => { tok++; nextDrill(); } })[a]?.();
 };
 function leave() { if (last()?.by === 'u' && !last().cls && !G.over) { C.undo(); G.moves.pop(); } saveCur(G); }
 function menu() {
@@ -390,9 +419,26 @@ function route(p, inner) {
   if (p === 'play') { if (phase === 'setup') { say(S.games.length ? 'Lust auf eine Runde? Stell mich so stark ein, wie du möchtest.' : 'Hallo, ich bin dein Gegner und Coach. Stell mein Rating ein, dann erkläre ich dir während der Partie jeden Fehler.'); if (!G) { board.set(START); board.deco(); board.setFlip(false); $('pTop').innerHTML = $('pBot').innerHTML = $('strip').innerHTML = $('acts').innerHTML = ''; setBar(null); } } if (!inner || phase === 'setup') renderAll(); return; }
   document.body.classList.remove('ingame'); ({ train, games, me })[p]();
 }
+const themeOf = mot => MOT[mot][2].filter(t => THEMES[t]);
 function train() {
-  const own = ownSet(), od = own.filter(p => due(p.key)).length, pd = PUZZLES.filter(p => due('p:' + p[0])).length;
-  $('page').innerHTML = `<div class="wrap"><h1>Üben</h1><div class="two"><button class="pick" data-a="own" ${own.length ? '' : 'disabled'}>${pimg('bN')}<div><b>Aus deinen Fehlern</b><span>${own.length ? `${od} fällig, ${own.length} insgesamt. Jede Aufgabe stammt aus deinen Partien.` : 'Nach deiner ersten Partie entstehen hier Aufgaben aus deinen eigenen Fehlern.'}</span></div></button><button class="pick" data-a="tac">${pimg('wQ')}<div><b>Taktik</b><span>${pd} von ${PUZZLES.length} Aufgaben fällig: Matt in 1 und 2, Figuren gewinnen, Gabeln.</span></div></button></div><p class="note">Bisher gelöst: ${S.drill.solved || 0}. Was du auf Anhieb löst, kommt nach 1, 3, 7 und 21 Tagen wieder. So bleibt es hängen.</p></div>`;
+  const own = ownSet(), od = own.filter(p => due(p.key)).length, f = analyse(S.games).focus.find(b => themeOf(b.mot).length), again = Object.keys(S.drill).filter(k => k.startsWith('l:') && S.drill[k].due <= Date.now()).length;
+  $('page').innerHTML = `<div class="wrap"><h1>Üben</h1><div class="card trate"><div><span class="note">Taktik-Rating</span><b>${pr()}</b></div><div><span class="note">Gelöst</span><b>${S.drill.solved || 0}</b></div></div>
+  <div class="two"><button class="pick" data-a="tac">${pimg('wQ')}<div><b>Taktik auf deinem Niveau</b><span>10 Aufgaben um ${pr()}, aus echten Lichess-Partien.${again ? ` Davon ${Math.min(3, again)} zum Wiederholen.` : ''}</span></div></button>
+  ${f ? `<button class="pick" data-th="${themeOf(f.mot).join(' ')}">${pimg('wB')}<div><b>Dein Schwerpunkt</b><span>${MOT[f.mot][0]}: ${f.n}-mal in deinen Partien. Übe ${themeOf(f.mot).slice(0, 2).map(t => THEMES[t][0]).join(' und ')}.</span></div></button>` : ''}
+  <button class="pick" data-a="own" ${own.length ? '' : 'disabled'}>${pimg('bN')}<div><b>Aus deinen Fehlern</b><span>${own.length ? `${od} fällig, ${own.length} insgesamt. Jede Aufgabe stammt aus deinen Partien.` : 'Nach deiner ersten Partie entstehen hier Aufgaben aus deinen eigenen Fehlern.'}</span></div></button></div>
+  <div><h2 style="margin-bottom:10px">Nach Thema</h2><div class="chips">${['mateIn1', 'mateIn2', 'fork', 'pin', 'skewer', 'discoveredAttack', 'hangingPiece', 'backRankMate', 'trappedPiece', 'deflection', 'defensiveMove', 'promotion', 'endgame', 'opening'].map(t => `<button data-th="${t}">${THEMES[t][0]}</button>`).join('')}</div></div></div>`;
+}
+function errors() { // Fehlerstatistik im Profil
+  const a = analyse(S.games), pc = x => x.toFixed(1).replace('.', ','); if (!a.games) return '<div class="card stack"><h2>Deine Fehler</h2><p class="note">Nach deiner ersten Partie siehst du hier, welche Fehler dich am meisten kosten und was dagegen hilft.</p></div>';
+  if (!a.errors) return '<div class="card stack"><h2>Deine Fehler</h2><p>Bisher keine Fehler gefunden. Spiel gegen eine höhere Stufe.</p></div>';
+  const w = a.phases.length > 1 ? [...a.phases].sort((x, y) => y.avg - x.avg)[0] : null, mx = Math.max(...a.phases.map(p => p.avg), .001);
+  return `<div class="card stack"><div><h2>Das bringt dir am meisten</h2><p class="note">Aus ${a.games} ${a.games === 1 ? 'Partie' : 'Partien'} und ${a.errors} ungenauen Zügen.${a.games < 5 ? ' Noch wenig Daten, ab etwa 5 Partien wird es verlässlich.' : ''}</p></div>
+  ${(a.focus.length ? a.focus : a.list.slice(0, 1)).map((b, i) => `<div class="lesson"><b>${i + 1}. ${MOT[b.mot][0]}</b><small>${b.n}-mal, ${b.pct} % deiner verlorenen Gewinnchancen</small><p>${MOT[b.mot][1]}</p><div class="chips">${themeOf(b.mot).length ? `<button class="on" data-th="${themeOf(b.mot).join(' ')}">Passend üben</button>` : ''}${b.ex.map((e, k) => `<button data-g="${esc(e.g.id)}" data-ply="${e.ply}">${k ? 'Beispiel ' + (k + 1) : 'Beispiel ansehen'}</button>`).join('')}</div></div>`).join('')}</div>
+  <div class="card stack"><h2>Alle Ursachen</h2><div class="bars">${a.list.map(b => `<div><span>${MOT[b.mot][0]}</span><em>${b.n}×</em><i><u style="width:${Math.max(2, b.pct / a.list[0].pct * 100)}%"></u></i></div>`).join('')}</div><p class="note">Balken: Anteil an den verlorenen Gewinnchancen. ×: wie oft es vorkam.</p></div>
+  ${a.phases.length > 1 || a.lead || a.trend ? `<div class="card stack"><h2>Wann es passiert</h2>${a.phases.length > 1 ? `<div class="bars">${a.phases.map(p => `<div><span>${p.name}</span><em>${pc(p.avg * 100)} %</em><i><u style="width:${p.avg / mx * 100}%"></u></i></div>`).join('')}</div><p>Pro Zug verlierst du im ${w.name === 'Eröffnung' ? 'Schnitt in der Eröffnung' : w.name} am meisten. ${{ open: 'Spiel immer dieselben ein, zwei Eröffnungen und halte dich an deren Plan.', mid: 'Nimm dir hier bewusst Zeit: Was droht mir, was kann ich schlagen?', end: 'Übe Endspiele. Dort zählen aktiver König und Freibauern.' }[w.k]}</p>` : ''}
+  ${a.lead ? `<p><b>Vorteil verwerten:</b> In ${a.lead} ${a.lead === 1 ? 'Partie' : 'Partien'} standst du klar besser, ${a.won} davon hast du gewonnen.${a.won / a.lead < .7 ? ' Tausche Figuren, wenn du vorne liegst, und spiele sicher.' : ''}</p>` : ''}
+  ${a.trend ? `<p><b>Trend:</b> ${pc(a.trend.now)} grobe Fehler pro Partie in den letzten ${a.trend.k} Partien, davor ${pc(a.trend.old)}.${a.trend.now < a.trend.old - .2 ? ' Du wirst besser.' : a.trend.now > a.trend.old + .2 ? ' Zuletzt mehr Fehler. Spiel langsamer.' : ' Etwa gleich.'}</p>` : ''}</div>` : ''}
+  ${a.openings.length ? `<div class="card stack"><h2>Deine Eröffnungen</h2><div class="ops">${a.openings.map(o => `<div><span>${esc(o.name)}</span><em>${o.n} Partien</em><b>${pc(o.s).replace(',0', '')} von ${o.n}</b></div>`).join('')}</div><p class="note">Punkte: Sieg 1, Remis 0,5.</p></div>` : ''}`;
 }
 /* Spielstand als Text: zum Umziehen oder Sichern */
 const dump = () => JSON.stringify({ schach: 1, cfg: S.cfg, drill: S.drill, games: S.games });
@@ -416,19 +462,21 @@ function me() {
   const c = S.cfg, h = ratings(), g = S.games, w = g.filter(x => x.res === 1).length, ac = g.slice(-10).map(x => x.acc?.u).filter(x => x != null), sw = (k, t, s) => `<div class="row"><p>${t}<small>${s}</small></p><button class="sw" role="switch" aria-checked="${!!c[k]}" aria-label="${t}" data-sw="${k}"></button></div>`;
   $('page').innerHTML = `<div class="wrap"><h1>Profil</h1><div class="card hero"><span class="note">Dein Rating hier</span><b>${h.at(-1).r}</b>${h.length > 1 ? '<svg id="rg" style="width:100%;height:120px;margin-top:8px" aria-label="Ratingverlauf"></svg>' : '<p class="note">Der Verlauf startet mit deiner ersten gewerteten Partie.</p>'}</div>
   <div class="stats"><div><b>${g.length}</b><span>Partien</span></div><div><b>${g.length ? Math.round(w / g.length * 100) + ' %' : '–'}</b><span>gewonnen</span></div><div><b>${ac.length ? pct(ac.reduce((a, b) => a + b, 0) / ac.length) : '–'}</b><span>Ø Genauigkeit, letzte 10</span></div></div>
+  ${errors()}
   <div class="card"><h2>Lernen</h2>${sw('pause', 'Bei Fehlern anhalten', 'In Lernpartien darfst du es direkt neu versuchen')}${sw('bar', 'Bewertungsbalken', 'Zeigt live, wer vorne liegt')}</div>
   ${Cloud.card()}
   <div class="card stack"><h2>Spielstand</h2><p class="note">Aus der alten App übernehmen oder als Text sichern.</p><div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn" data-dump="in">Einfügen</button><button class="btn" data-dump="out">Kopieren</button></div></div>
   <div class="card stack"><h2>Figuren</h2>${setsHtml()}</div>
   <div class="card"><h2>Brett und Ton</h2>${sw('sound', 'Töne', 'Beim Ziehen und Schlagen')}<div class="lab" style="margin-top:12px">Brettfarbe</div><div class="seg">${[['gruen', 'Grün'], ['holz', 'Holz'], ['blau', 'Blau'], ['grau', 'Grau']].map(([k, t]) => `<button data-k="board" data-v="${k}" class="${c.board === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
   <div class="card"><h2>Startrating</h2><p class="note" style="margin:6px 0 10px">Trag dein echtes Rating ein. Daraus und aus deinen gewerteten Partien ergibt sich dein Rating hier.</p><div class="row" style="justify-content:flex-start"><button class="btn" data-st="-50" aria-label="Minus 50">−50</button><b style="font-size:26px;min-width:76px;text-align:center">${c.start}</b><button class="btn" data-st="50" aria-label="Plus 50">+50</button></div></div>
-  <p class="note">Die Gegnerstärken sind Näherungswerte, kein offizielles Rating. Berechnungen: <a href="https://github.com/niklasf/stockfish.js">Stockfish.js</a> (GPL v3), Regeln: <a href="https://github.com/jhlywa/chess.js">chess.js</a>, Figuren (teils umgefärbt): Staunton und Holz nach Maurizio Monge (MIT), Modern nach Maxime Chupin (GPL v3), Klassisch von Colin M.L. Burnett (GPL v2+), Buchdruck von Armando Hernandez Marroquin (GPL v2+), Rund von RhosGFX (CC0).</p></div>`; drawRating();
+  <p class="note">Die Gegnerstärken sind Näherungswerte, kein offizielles Rating. Berechnungen: <a href="https://github.com/niklasf/stockfish.js">Stockfish.js</a> (GPL v3), Aufgaben und Eröffnungen: <a href="https://database.lichess.org">Lichess</a> (CC0), Regeln: <a href="https://github.com/jhlywa/chess.js">chess.js</a>, Figuren (teils umgefärbt): Staunton und Holz nach Maurizio Monge (MIT), Modern nach Maxime Chupin (GPL v3), Klassisch von Colin M.L. Burnett (GPL v2+), Buchdruck von Armando Hernandez Marroquin (GPL v2+), Rund von RhosGFX (CC0).</p></div>`; drawRating();
 }
 function drawRating() { const s = $('rg'); if (!s) return; const h = ratings(), w = s.clientWidth, H = 120, a = Math.min(...h.map(x => x.r)) - 15, b = Math.max(...h.map(x => x.r)) + 15, X = i => 6 + i / (h.length - 1) * (w - 60), Y = r => H - 8 - (r - a) / (b - a) * (H - 16); s.setAttribute('viewBox', `0 0 ${w} ${H}`); s.innerHTML = `<polyline points="${h.map((x, i) => X(i) + ',' + Y(x.r)).join(' ')}" fill="none" stroke="#7fb04c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(h.length - 1)}" cy="${Y(h.at(-1).r)}" r="5" fill="#fbfaf6"/><text x="${X(h.length - 1) + 10}" y="${Y(h.at(-1).r) + 5}" fill="#f5f3ee" font-size="15" font-weight="700">${h.at(-1).r}</text>`; }
 $('page').onclick = e => {
   if (Cloud.click(e)) return; const dd = e.target.closest('[data-dump]')?.dataset.dump; if (dd) return dd === 'in' ? pasteDump() : copyDump();
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.a === 'own') startDrill('own'); if (d.a === 'tac') startDrill('tac'); if (d.a === 'play') route('play'); if (d.g) openReview(JSON.parse(JSON.stringify(S.games.find(g => g.id === d.g))));
+  if (d.a === 'own') startDrill('own'); if (d.a === 'tac') startDrill('tac'); if (d.a === 'play') route('play'); if (d.g) { openReview(JSON.parse(JSON.stringify(S.games.find(g => g.id === d.g)))); if (d.ply) jump(+d.ply); return; }
+  if (d.th) return startDrill('tac', null, d.th.split(' '));
   if (d.sw) { S.cfg[d.sw] = !S.cfg[d.sw]; saveCfg(); b.setAttribute('aria-checked', S.cfg[d.sw]); } if (d.k) { S.cfg[d.k] = d.v; saveCfg(); b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); document.body.dataset.board = S.cfg.board; }
   if (d.st) { S.cfg.start = Math.max(100, Math.min(2400, S.cfg.start + +d.st)); saveCfg(); const y = scrollY; me(); scrollTo(0, y); $('page').querySelector(`[data-st="${d.st}"]`)?.focus(); }
 };

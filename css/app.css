@@ -167,3 +167,11 @@ a{color:#a9d27f}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .cform{display:grid;gap:10px}.cform input{min-height:50px;border-radius:10px;border:1px solid var(--line);background:var(--up);padding:0 14px;font-size:16px;width:100%}#cMsg{color:#f0a08f;font-size:15px;min-height:1.4em}
 .dump{width:100%;height:150px;border-radius:10px;border:1px solid var(--line);background:var(--up);padding:10px;font-size:16px;color:inherit;resize:none}
+.op b{display:block;color:var(--ink)}.op span{display:block;font-weight:500;margin-top:3px;line-height:1.4}
+.acc small{font-size:15px;margin-left:6px}.up{color:#95c468}.dn{color:#f0a08f}
+.lesson{background:var(--up);border-radius:12px;padding:14px;display:grid;gap:7px}.lesson b{font-size:17px}.lesson small{color:var(--mute);font-size:14px}.lesson .chips{margin-top:4px}.lesson .chips button{background:var(--up2);min-height:42px}.lesson .chips button.on{background:var(--go);color:#fff}
+.bars{display:grid;gap:12px}.bars div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;font-size:15.5px}.bars em{font-style:normal;color:var(--mute);font-variant-numeric:tabular-nums}.bars i{grid-column:1/-1;height:10px;border-radius:5px;background:var(--up)}.bars u{display:block;height:100%;border-radius:5px;background:#ee8f3a}
+.ops{display:grid;gap:8px}.ops div{display:grid;grid-template-columns:minmax(0,1fr) auto 76px;gap:12px;font-size:15.5px}.ops em{font-style:normal;color:var(--mute)}.ops b{text-align:right}
+.trate{display:grid;grid-template-columns:1fr 1fr}.trate b{display:block;font-size:40px;line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums}
+@media(min-width:900px){.card .sets{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:599px){.ingame:has(.evalbar.off) .coach{height:clamp(96px,100dvh - 100vw - 194px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px),196px)}}

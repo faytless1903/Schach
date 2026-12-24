@@ -8,4 +8,4 @@ Schach lernen im Browser: Gegner mit einstellbarem Rating, Live-Bewertung, Zug-E
 
 ## Lizenzen
 
-Dieses Projekt steht unter der GPL v3 (siehe `LICENSE`). Enthalten sind Stockfish.js (GPL v3, https://github.com/niklasf/stockfish.js; `engine/stockfish-wasm.js` enthält zusätzlich die eingebettete WASM-Datei), chess.js (BSD-2) und Figurensätze: mpchess von Maxime Chupin (GPL v3), Celtic von Maurizio Monge (MIT), Cburnett von Colin M.L. Burnett (GPL v2+), Merida von Armando Hernandez Marroquin (GPL v2+), RhosGFX (CC0). Modern, Staunton, Holz und Rund sind umgefärbt.
+Dieses Projekt steht unter der GPL v3 (siehe `LICENSE`). Enthalten sind Stockfish.js (GPL v3, https://github.com/niklasf/stockfish.js; `engine/stockfish-wasm.js` enthält zusätzlich die eingebettete WASM-Datei), chess.js (BSD-2), Taktikaufgaben und Eröffnungsliste von Lichess (CC0, Auszug über github.com/jupiutrera/open-chess) und Figurensätze: mpchess von Maxime Chupin (GPL v3), Celtic von Maurizio Monge (MIT), Cburnett von Colin M.L. Burnett (GPL v2+), Merida von Armando Hernandez Marroquin (GPL v2+), RhosGFX (CC0). Modern, Staunton, Holz und Rund sind umgefärbt.
