@@ -271,3 +271,8 @@ a{color:var(--ink)}
 .pick{border-radius:var(--r)}
 @media(max-width:899px){.arc{padding:4px 0 6px}}
 @media(min-width:900px){.arc{padding:12px 0 8px}}
+/* Rating-Kasten neben dem Vier-Felder-Brett, gleiche Fläche wie Aufgaben und Fehler */
+.hbr{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:var(--panel);border-radius:var(--r);width:100%;padding:16px 10px}.hb{border-radius:var(--r)!important}
+@media(max-width:899px){.arc{gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}.hbr{padding:8px}}
+@media(max-width:899px) and (max-height:520px) and (min-width:600px){.arc{grid-template-columns:150px 170px minmax(0,1fr);gap:14px}.hbr{align-self:stretch}}
+@media(max-width:899px){.hbr{align-self:stretch}}
