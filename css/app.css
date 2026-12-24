@@ -295,3 +295,5 @@ a{color:var(--ink)}
 @media(max-width:899px) and (orientation:portrait){.plain #pTop,.plain .acts{margin-top:auto}}
 @media(max-width:899px) and (orientation:landscape){.plain .acts{align-self:end}}
 @media(max-width:899px) and (max-height:700px) and (orientation:portrait){.ingame.plain .strip{display:flex}}
+/* Geschlagene schwarze Figuren auf schwarzem Grund: hellgrau */
+.cap img{filter:none}.cap img.b{filter:invert(.72)}

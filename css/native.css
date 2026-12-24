@@ -30,7 +30,6 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-t);backg
   .dlg::before,.ingame .side::before{content:"";position:absolute;left:50%;top:8px;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:#464b57;z-index:2}
   #modal[hidden] .dlg{translate:0 100%}
   .dlg h2{font-size:24px;margin-bottom:2px}
-  html:has(#modal:not([hidden])){overflow:hidden}
   .ingame .side{border-radius:22px 22px 0 0;padding-top:12px;overscroll-behavior:contain}
   .ingame .side.open{animation:sheetUp .4s var(--ease)}
   .ingame .side.closing{display:flex;animation:sheetDown .24s cubic-bezier(.4,0,.8,.4) forwards;pointer-events:none}
@@ -139,6 +138,3 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-t);backg
   .dlg{width:min(640px,100%);grid-template-columns:1fr 1fr}.dlg>:not(.btn),.dlg>.big{grid-column:1/-1}.dlg .sets{grid-template-columns:repeat(6,minmax(0,1fr))}
 }
 
-/* Lücke unter Blättern in der installierten App, höchstens so hoch wie die Statusleiste */
-.vp{position:fixed;inset:0;visibility:hidden;pointer-events:none;z-index:-1}
-@media(max-width:899px) and (orientation:portrait){#modal,.ingame .side{bottom:calc(-1*min(var(--gap,0px),var(--safe-t)))}}

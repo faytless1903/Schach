@@ -318,7 +318,7 @@ function renderBars() {
   if (!G) return; const fen = fenAt(view).split(' ')[0], cnt = {}; for (const ch of fen) if (/[a-z]/i.test(ch)) cnt[ch] = (cnt[ch] || 0) + 1;
   const full = { p: 8, n: 2, b: 2, r: 2, q: 1 }, bar = (id, s) => {
     const mine = s === G.color, o = other(s); let d = 0, h = ''; const got = t => cnt[o === 'w' ? t.toUpperCase() : t] || 0, have = t => cnt[s === 'w' ? t.toUpperCase() : t] || 0;
-    for (const t in full) { d += (have(t) - got(t)) * W[t]; for (let i = got(t); i < full[t]; i++) h += `<img src="${IMG[o + t.toUpperCase()]}" alt="">`; }
+    for (const t in full) { d += (have(t) - got(t)) * W[t]; for (let i = got(t); i < full[t]; i++) h += `<img${o === 'b' ? ' class="b"' : ''} src="${IMG[o + t.toUpperCase()]}" alt="">`; }
     if (G.fen0 !== START) h = ''; if (phase === 'drill') d = 0;
     $(id).innerHTML = `<div class="ava${mine && s === 'b' ? ' b' : ''}">${pimg(mine ? s + 'K' : 'wN')}</div><div><div class="nm">${mine ? 'Du' : phase === 'drill' ? `Aufgabe ${D.i + 1} von ${D.set.length}` : esc(foe())} <small>${phase === 'drill' ? D.set[D.i].l ? mine ? 'Taktik ' + pr() + (D.diff ? ` <span class="${D.diff > 0 ? 'up' : 'dn'}">${D.diff > 0 ? '+' : '−'}${Math.abs(D.diff)}</span>` : '') : D.set[D.i].rating : '' : mine ? G.my || rating() : G.elo}</small></div><div class="cap">${h}${d > 0 ? `<u>+${d}</u>` : ''}</div></div>` + (G.clk && phase !== 'review' ? `<div class="clk" data-clk="${s}"></div>` : !mine && thinking && phase === 'play' ? '<div class="think dots">denkt nach</div>' : '');
   }; bar('pTop', board.flip ? 'w' : 'b'); bar('pBot', board.flip ? 'b' : 'w'); if (G.clk && phase !== 'review') drawClk();
