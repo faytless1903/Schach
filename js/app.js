@@ -459,13 +459,15 @@ function route(p, inner) {
   document.body.classList.remove('ingame'); ({ train, err, games, me })[p]();
 }
 const themeOf = mot => MOT[mot][2].filter(t => THEMES[t]);
+const TOPICS = [['Matt', ['mateIn1', 'mateIn2', 'backRankMate']], ['Taktik', ['fork', 'pin', 'skewer', 'discoveredAttack', 'hangingPiece', 'trappedPiece', 'deflection', 'defensiveMove', 'promotion']], ['Partiephase', ['opening', 'endgame']]];
+function themeSheet() { modal(`<h2>Nach Thema</h2><div class="topics">${TOPICS.map(([h, l]) => `<h3>${h}</h3><div>${l.map(t => `<button data-a="${t}"><p><b>${THEMES[t][0]}</b><span>${THEMES[t][1]}</span></p>${ic('right')}</button>`).join('')}</div>`).join('')}</div>`, t => t && startDrill('tac', null, [t])); }
 function train() {
   const own = ownSet(), od = own.filter(p => due(p.key)).length, f = analyse(S.games).focus.find(b => themeOf(b.mot).length), again = Object.keys(S.drill).filter(k => k.startsWith('l:') && S.drill[k].due <= Date.now()).length;
   $('page').innerHTML = `<div class="wrap"><h1>Üben</h1><div class="card trate"><div><span class="note">Taktik-Rating</span><b>${pr()}</b></div><div><span class="note">Gelöst</span><b>${S.drill.solved || 0}</b></div></div>
   <div class="two"><button class="pick" data-a="tac">${pimg('wQ')}<div><b>Taktik auf deinem Niveau</b><span>10 Aufgaben um ${pr()}, aus echten Lichess-Partien.${again ? ` Davon ${Math.min(3, again)} zum Wiederholen.` : ''}</span></div></button>
   ${f ? `<button class="pick" data-th="${themeOf(f.mot).join(' ')}">${pimg('wB')}<div><b>Dein Schwerpunkt</b><span>${MOT[f.mot][0]}: ${f.n}-mal in deinen Partien. Übe ${themeOf(f.mot).slice(0, 2).map(t => THEMES[t][0]).join(' und ')}.</span></div></button>` : ''}
-  <button class="pick" data-a="own" ${own.length ? '' : 'disabled'}>${pimg('bN')}<div><b>Aus deinen Fehlern</b><span>${own.length ? `${od} fällig, ${own.length} insgesamt. Jede Aufgabe stammt aus deinen Partien.` : 'Nach deiner ersten Partie entstehen hier Aufgaben aus deinen eigenen Fehlern.'}</span></div></button></div>
-  <div><h2 style="margin-bottom:10px">Nach Thema</h2><div class="chips">${['mateIn1', 'mateIn2', 'fork', 'pin', 'skewer', 'discoveredAttack', 'hangingPiece', 'backRankMate', 'trappedPiece', 'deflection', 'defensiveMove', 'promotion', 'endgame', 'opening'].map(t => `<button data-th="${t}">${THEMES[t][0]}</button>`).join('')}</div></div></div>`;
+  <button class="pick" data-a="own" ${own.length ? '' : 'disabled'}>${pimg('bN')}<div><b>Aus deinen Fehlern</b><span>${own.length ? `${od} fällig, ${own.length} insgesamt. Jede Aufgabe stammt aus deinen Partien.` : 'Nach deiner ersten Partie entstehen hier Aufgaben aus deinen eigenen Fehlern.'}</span></div></button>
+  <button class="pick" data-a="themes">${pimg('wR')}<div><b>Nach Thema</b><span>Such dir ein Motiv aus, zum Beispiel Gabel oder Matt in 2.</span></div></button></div></div>`;
 }
 const err = () => { $('page').innerHTML = `<div class="wrap"><h1>Fehler</h1>${errors()}</div>`; };
 function errors() { // Fehlerstatistik
@@ -516,7 +518,7 @@ function drawRating() { const s = $('rg'); if (!s) return; const h = ratings(), 
 $('page').onclick = e => {
   if (Cloud.click(e)) return; const dd = e.target.closest('[data-dump]')?.dataset.dump; if (dd) return dd === 'in' ? pasteDump() : copyDump();
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.a === 'own') startDrill('own'); if (d.a === 'tac') startDrill('tac'); if (d.a === 'play') route('play'); if (d.g) return openGame(d.g, +d.ply); if (d.src != null) { src = d.src; return games(); }
+  if (d.a === 'own') startDrill('own'); if (d.a === 'tac') startDrill('tac'); if (d.a === 'themes') themeSheet(); if (d.a === 'play') route('play'); if (d.g) return openGame(d.g, +d.ply); if (d.src != null) { src = d.src; return games(); }
   if (d.cc) return ccClick(d.cc);
   if (d.th) return startDrill('tac', null, d.th.split(' '));
   if (d.sw) { S.cfg[d.sw] = !S.cfg[d.sw]; saveCfg(); b.setAttribute('aria-checked', S.cfg[d.sw]); } if (d.k) { S.cfg[d.k] = d.v; saveCfg(); b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); document.body.dataset.board = S.cfg.board; }
