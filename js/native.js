@@ -43,3 +43,8 @@ document.addEventListener('touchmove', e => {
   if ($('modal').hidden || !e.cancelable || e.touches.length > 1 || e.target.closest?.('textarea')) return; const s = e.target.closest?.('.dlg');
   if (!s || s.scrollHeight <= s.clientHeight + 1) e.preventDefault();
 }, { passive: false });
+
+/* Kein Zoomen: Safari beachtet die Angabe im Kopf der Seite nicht überall */
+for (const t of ['gesturestart', 'gesturechange']) document.addEventListener(t, e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => { if (e.touches.length > 1 && e.cancelable) e.preventDefault(); }, { passive: false });
+addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, { passive: false }); // Trackpad und Strg+Mausrad
