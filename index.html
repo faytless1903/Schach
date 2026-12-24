@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Schachcoach</title>
+<meta name="description" content="Schach lernen gegen einen einstellbaren Gegner, mit Live-Bewertung, Musterzügen, Analyse und Training.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap">
+<link rel="stylesheet" href="css/app.css">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#1f1e1c"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Schachcoach">
+</head>
+<body>
+<div id="app">
+  <nav id="nav" aria-label="Hauptmenü"></nav>
+  <main>
+    <section id="stage" aria-label="Schachbrett">
+      <div class="left">
+        <div class="coach" id="coach">
+          <div class="face" id="face"></div>
+          <div class="bubble"><p id="say" aria-live="polite"></p><div id="sayActs"></div></div>
+          <button id="tip" hidden></button>
+        </div>
+        <div class="strip" id="strip"></div>
+        <div class="pbar" id="pTop"></div>
+        <div class="boardrow">
+          <div class="evalbar" id="evalbar" role="img" aria-label="Bewertung"><i id="evalfill"></i><b id="evalnum"></b></div>
+          <div class="board" id="board"></div>
+        </div>
+        <div class="pbar" id="pBot"></div>
+        <div class="acts" id="acts"></div>
+      </div>
+      <div class="right" id="right"><aside class="side" id="side"></aside></div>
+    </section>
+    <section id="page" hidden></section>
+  </main>
+</div>
+<div id="modal" hidden></div>
+<div id="toast" role="status"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

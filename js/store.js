@@ -1,0 +1,47 @@
+// Speicher: sofort lokal im Browser, zusätzlich in Supabase, wenn man angemeldet ist (geräteübergreifend)
+import { collection } from './cloud.js';
+const L = { get(k, d) { try { return JSON.parse(localStorage.getItem('sgc.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('sgc.' + k, JSON.stringify(v)); } catch {} } };
+export const DEF = { start: 600, elo: 600, side: 'w', mode: 'learn', tc: 0, pause: true, bar: true, sound: true, board: 'gruen', pieces: 'staunton', ts: 0 };
+export const S = { cfg: { ...DEF, ...L.get('cfg', {}) }, games: L.get('games', []), cur: L.get('cur', null), drill: L.get('drill', {}), online: false };
+let col = null; const pend = new Map(); let busy = false;
+let retry; async function flush() {
+  if (!col || busy) return; busy = true;
+  while (pend.size) {
+    const [id, v] = pend.entries().next().value; pend.delete(id);
+    try { v === null ? await col.doc(id).delete() : await col.doc(id).set(v); }
+    catch { if (!pend.has(id)) pend.set(id, v); clearTimeout(retry); retry = setTimeout(flush, 20000); break; } // offline: später erneut
+  }
+  busy = false;
+}
+addEventListener('online', () => flush());
+const push = (id, v) => { if (S.online || !col) pend.set(id, v === null ? null : JSON.parse(JSON.stringify(v))); if (S.online) flush(); };
+export function saveCfg() { S.cfg.ts = Date.now(); L.set('cfg', S.cfg); push('cfg', S.cfg); }
+export function saveCur(g) { S.cur = g ? JSON.parse(JSON.stringify({ ...g, saved: Date.now() })) : { none: true, saved: Date.now() }; L.set('cur', S.cur); push('cur', S.cur); }
+export function saveGame(g) { const c = JSON.parse(JSON.stringify(g)); const i = S.games.findIndex(x => x.id === g.id); if (i < 0) S.games.push(c); else S.games[i] = c; S.games.sort((a, b) => a.ts - b.ts); L.set('games', S.games.slice(-80)); push('g_' + g.id, c); }
+export function saveDrill() { S.drill.ts = Date.now(); L.set('drill', S.drill); push('drill', S.drill); }
+export async function connect(onSync) {
+  try {
+    const c = await collection(); if (!c) return; const snap = await c.get();
+    const have = new Set();
+    for (const d of snap.docs) {
+      const v = JSON.parse(JSON.stringify(d.data())); have.add(d.id);
+      if (d.id === 'cfg') { if ((v.ts || 0) > (S.cfg.ts || 0)) S.cfg = { ...DEF, ...v }; }
+      else if (d.id === 'cur') { if ((v.saved || 0) > (S.cur?.saved || 0)) S.cur = v; }
+      else if (d.id === 'drill') { if ((v.ts || 0) > (S.drill.ts || 0)) S.drill = v; }
+      else if (d.id.startsWith('g_') && !S.games.some(g => g.id === v.id)) S.games.push(v);
+    }
+    S.games.sort((a, b) => a.ts - b.ts); col = c; S.online = true;
+    for (const g of S.games) if (!have.has('g_' + g.id)) pend.set('g_' + g.id, JSON.parse(JSON.stringify(g)));
+    const at = Object.fromEntries(snap.docs.map(d => [d.id, d.data()])), newer = (id, v, k) => { if (v?.[k] && v[k] > (at[id]?.[k] || 0)) pend.set(id, JSON.parse(JSON.stringify(v))); };
+    newer('cfg', S.cfg, 'ts'); newer('drill', S.drill, 'ts'); newer('cur', S.cur, 'saved');
+    L.set('cfg', S.cfg); L.set('games', S.games.slice(-80)); L.set('cur', S.cur); L.set('drill', S.drill);
+    flush(); onSync();
+  } catch (e) { console.warn('Kein Online-Speicher', e); }
+}
+// Eigenes Rating wird aus den gewerteten Partien berechnet
+export function ratings() {
+  let r = S.cfg.start; const h = [{ r, ts: 0 }]; let n = 0;
+  for (const g of S.games) if (g.mode === 'rated' && g.res != null) { const e = 1 / (1 + 10 ** ((g.elo - r) / 400)); r = Math.max(100, Math.round(r + (n < 10 ? 48 : 28) * (g.res - e))); n++; h.push({ r, ts: g.ts, id: g.id }); }
+  return h;
+}
+export const rating = () => ratings().at(-1).r;
