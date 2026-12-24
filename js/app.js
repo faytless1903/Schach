@@ -485,7 +485,7 @@ $('page').onclick = e => {
 document.querySelector('.fs').classList.toggle('can', canFs());
 route('play');
 const sync = () => connect(() => { applySet(); document.body.dataset.board = S.cfg.board; if (phase === 'setup') route(page); });
-Cloud.init({ modal, toast, onLogin: () => location.reload(), refresh: () => { if (page === 'me' && phase === 'setup') me(); } });
+Cloud.init({ modal, toast, onLogin: () => sync(), refresh: () => { if (page === 'me' && phase === 'setup') me(); } });
 sync();
 // Beim Zurückkehren (z. B. nach dem Spielen am anderen Gerät) neu abgleichen
 let seen = Date.now(); document.addEventListener('visibilitychange', () => { if (!document.hidden && phase === 'setup' && Date.now() - seen > 30000) { seen = Date.now(); sync(); } });
