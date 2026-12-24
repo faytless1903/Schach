@@ -1,7 +1,7 @@
 // Speicher: sofort lokal im Browser, zusätzlich in Supabase, wenn man angemeldet ist (geräteübergreifend)
 import { collection } from './cloud.js';
 const L = { get(k, d) { try { return JSON.parse(localStorage.getItem('sgc.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('sgc.' + k, JSON.stringify(v)); } catch {} } };
-export const DEF = { start: 600, elo: 600, side: 'w', mode: 'learn', tc: 0, pause: true, bar: true, board: 'arc', pieces: 'arc', look: 'arc', ts: 0 };
+export const DEF = { start: 600, elo: 600, auto: true, side: 'w', mode: 'learn', tc: 0, pause: true, bar: true, board: 'arc', pieces: 'arc', look: 'arc', ts: 0 };
 const look = c => (c.look === 'arc' ? c : { ...c, look: 'arc', board: 'arc', pieces: 'arc' }); // alte Einstellung einmal auf die neue Optik umstellen
 export const S = { cfg: { ...DEF, ...look(L.get('cfg', {})) }, games: L.get('games', []), cur: L.get('cur', null), drill: L.get('drill', {}), cc: L.get('cc', null), raw: L.get('raw', []), online: false };
 // So viele Partien wie sicher in den Browser passen (rund 2 MB); das Rating bleibt über die Kurzliste richtig
@@ -9,7 +9,7 @@ export function keepGames() {
   L.set('led', ledger()); const old = S.games.length - 40, a = S.games.map((g, i) => (i < old ? { ...g, moves: g.moves.map(({ alt, reply, ...m }) => (m.mot || m.by === 'b' || !/^(inaccuracy|mistake|miss|blunder)$/.test(m.cls) ? m : { ...m, alt, reply })) } : g)).map(g => JSON.stringify(g));
   let n = a.reduce((t, x) => t + x.length, 0); while (n > 2e6 && a.length > 40) n -= a.shift().length; try { localStorage.setItem('sgc.games', '[' + a.join(',') + ']'); } catch { L.set('games', S.games.slice(-40)); }
 }
-const ledger = () => { const m = new Map((L.get('led', [])).map(x => [x.id, x])); for (const g of S.games) if (g.mode === 'rated' && g.res != null) m.set(g.id, { id: g.id, ts: g.ts, elo: g.elo, res: g.res }); return [...m.values()].sort((a, b) => a.ts - b.ts); };
+const ledger = () => { const m = new Map((L.get('led', [])).map(x => [x.id, x])); for (const g of S.games) if (g.mode === 'rated' && g.res != null) m.set(g.id, { id: g.id, ts: g.ts, elo: g.elo, res: g.res, ...(g.auto ? { a: 1 } : {}) }); return [...m.values()].sort((a, b) => a.ts - b.ts); };
 let col = null; const pend = new Map(); let busy = false;
 let retry; async function flush() {
   if (!col || busy) return; busy = true;
@@ -54,8 +54,16 @@ export async function connect(onSync) {
 }
 // Eigenes Rating wird aus den gewerteten Partien berechnet
 export function ratings() {
-  let r = S.cfg.start; const h = [{ r, ts: 0 }]; let n = 0;
-  for (const g of ledger()) { const e = 1 / (1 + 10 ** ((g.elo - r) / 400)); r = Math.max(100, Math.round(r + (n < 10 ? 48 : 28) * (g.res - e))); n++; h.push({ r, ts: g.ts, id: g.id }); }
+  let r = S.cfg.start, n = 0, run = 0, last; const h = [{ r, ts: 0 }];
+  for (const g of ledger()) {
+    run = g.res === last && g.res !== .5 ? run + 1 : 1; last = g.res;
+    // Passender Gegner und dreimal dasselbe Ergebnis: Das Rating liegt daneben und darf doppelt so schnell nachziehen
+    const e = 1 / (1 + 10 ** ((g.elo - r) / 400)), k = (n < 10 ? 48 : 28) * (g.a && run > 2 ? 2 : 1);
+    r = Math.max(100, Math.round(r + k * (g.res - e))); n++; h.push({ r, ts: g.ts, id: g.id });
+  }
   return h;
 }
 export const rating = () => ratings().at(-1).r;
+
+// Stärke des nächsten Bots: passend zum eigenen Rating oder selbst gewählt
+export const botElo = () => (S.cfg.auto ? Math.max(200, Math.min(2400, Math.round(rating() / 10) * 10)) : S.cfg.elo);

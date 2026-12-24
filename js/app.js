@@ -5,7 +5,7 @@ import { opening, plan } from './openings.js';
 import { CLS, BAD, de, classify, explain, botNote, accuracy, playLine, reason, sent, isThreat, merke, W } from './insight.js';
 import { Board, IMG, pimg, useSet, setImg } from './board.js';
 import * as CC from './chesscom.js';
-import { S, saveCfg, saveCur, saveGame, saveDrill, saveCC, saveRaw, secured, connect, ratings, rating } from './store.js';
+import { S, saveCfg, saveCur, saveGame, saveDrill, saveCC, saveRaw, secured, connect, ratings, rating, botElo } from './store.js';
 import { SET_NAMES } from './pieces.js';
 import * as Cloud from './cloud.js';
 import { THEMES, mainTheme, pick } from './taktik.js';
@@ -67,7 +67,7 @@ async function threat(fen) {
 function newGame(o) {
   back = 'play'; backY = 0;  tok++; liv?.stop(); clearInterval(clk);
   const color = o.side === 'r' ? (Math.random() < .5 ? 'w' : 'b') : o.side, fen0 = o.fen || START;
-  G = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ts: Date.now(), mode: o.mode, color, elo: o.elo, my: rating(), tc: o.tc, fen0, moves: [], chat: [], slips: [], hold: false, over: false, res: null };
+  G = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 5), ts: Date.now(), mode: o.mode, color, elo: o.elo, ...(o.auto ? { auto: true } : {}), my: rating(), tc: o.tc, fen0, moves: [], chat: [], slips: [], hold: false, over: false, res: null };
   if (o.tc) G.clk = { w: o.tc * 1000, b: o.tc * 1000 }; G.inc = o.inc || 0;
   C = new Chess(fen0); start(); 
   say(o.fen ? 'Weiter ab dieser Stellung. Zeig mir, wie du es besser machst.' : color === 'w' ? `Hallo! Ich spiele heute auf ${o.elo}. Du hast Weiß und beginnst. ${o.mode === 'learn' ? 'Wenn ein Zug schiefgeht, halte ich kurz an.' : 'Gewertet: ohne Tipps und Zurücknehmen.'}` : `Hallo! Ich spiele heute auf ${o.elo} und beginne mit Weiß.`);
@@ -167,10 +167,10 @@ const pct = a => (a == null ? '–' : a.toFixed(1).replace('.', ','));
 function summary(old, now) {
   const t = G.res === 1 ? 'Gewonnen!' : G.res ? 'Remis' : 'Verloren', slips = ownSet(G).length;
   modal(`<h2>${t}</h2><p class="note">${esc(G.why)} nach ${Math.ceil(G.moves.length / 2)} Zügen${G.op ? ' · ' + esc(G.op) : ''}</p>
-  ${G.mode === 'rated' ? `<p>Dein Rating: <b>${now}</b> (${now >= old ? '+' : '−'}${Math.abs(now - old)})</p>` : ''}
+  ${G.mode === 'rated' ? `<p>Dein Rating: <b>${now}</b> (${now >= old ? '+' : '−'}${Math.abs(now - old)})</p>${G.auto && S.cfg.auto ? `<p class="note">Dein nächster Bot spielt auf ${botElo()}.</p>` : ''}` : ''}
   <div class="acc"><div><span>Deine Genauigkeit</span><b>${pct(G.acc.u)}</b></div><div><span>${esc(foe())} (${G.elo})</span><b id="mAccB">${G.acc.b == null ? '<small class="wait">wird berechnet</small>' : pct(G.acc.b)}</b></div></div>
-  <button class="btn go big" data-a="rev">Partie analysieren</button>${slips ? `<button class="btn" data-a="drill">${slips === 1 ? 'Deinen Fehler' : `Deine ${slips} Fehler`} üben</button>` : ''}<button class="btn" data-a="again">Revanche</button>`, a => {
-    if (a === 'again') newGame({ ...S.cfg, side: other(G.color), elo: G.elo, mode: G.mode, tc: G.tc, inc: G.inc }); if (a === 'drill') startDrill('own', G); if (a === 'rev' || !a) openReview(G);
+  <button class="btn go big" data-a="rev">Partie analysieren</button>${slips ? `<button class="btn" data-a="drill">${slips === 1 ? 'Deinen Fehler' : `Deine ${slips} Fehler`} üben</button>` : ''}<button class="btn" data-a="again">${G.auto && S.cfg.auto && G.mode === 'rated' ? 'Nächste Partie' : 'Revanche'}</button>`, a => {
+    if (a === 'again') newGame({ ...S.cfg, side: other(G.color), auto: !!G.auto, elo: G.auto && S.cfg.auto ? botElo() : G.elo, mode: G.mode, tc: G.tc, inc: G.inc }); if (a === 'drill') startDrill('own', G); if (a === 'rev' || !a) openReview(G);
   });
 }
 /* Uhr */
@@ -418,24 +418,25 @@ function homeStage() { const g = running() ? S.cur : allGames().at(-1), m = g?.m
 function newSheet() { // Einstellungen für die neue Partie
   const c = S.cfg, me = rating();
   modal(`<div id="ng" class="stack"><h2>Neue Partie</h2>
-  <div><div class="lab">Stärke des Bots <small>Du: ${me}</small></div><div class="lvl">${step}<output id="eloOut"></output>${plus}</div><p id="eloTxt" class="note"></p><div class="chips">${[['Leichter', -150], ['Gleich stark', 0], ['Fordernd', 150]].map(([t, d]) => `<button data-e="${Math.max(200, Math.min(2400, Math.round((me + d) / 50) * 50))}">${t}</button>`).join('')}</div></div>
+  <div><div class="lab">Stärke des Bots <small>Du: ${me}</small></div><div class="seg au">${[[1, 'Passend zu dir'], [0, 'Selbst wählen']].map(([k, x]) => `<button data-au="${k}">${x}</button>`).join('')}</div><div class="lvl">${step}<output id="eloOut"></output>${plus}</div><p id="eloTxt" class="note"></p><div class="chips" id="eloChips">${[['Leichter', -150], ['Gleich stark', 0], ['Fordernd', 150]].map(([t, d]) => `<button data-e="${Math.max(200, Math.min(2400, Math.round((me + d) / 50) * 50))}">${t}</button>`).join('')}</div></div>
   <div><div class="seg">${[['learn', 'Lernpartie'], ['rated', 'Gewertet']].map(([k, t]) => `<button data-k="mode" data-v="${k}">${t}</button>`).join('')}</div><p class="note" id="modeTxt"></p></div>
   <div class="seg">${[['w', pimg('wK') + 'Weiß'], ['r', 'Zufall'], ['b', pimg('bK') + 'Schwarz']].map(([k, t]) => `<button data-k="side" data-v="${k}">${t}</button>`).join('')}</div>
   <div class="chips">${TCS.map(t => `<button data-tc="${t[0]}" data-inc="${t[1]}">${t[2]}</button>`).join('')}</div>
   <button class="btn go big" data-a="start">Spielen</button></div>`);
   const el = $('ng'), show = () => {
-    $('eloOut').textContent = c.elo; $('eloTxt').textContent = LV(c.elo); 
-    $('modeTxt').textContent = c.mode === 'learn' ? 'Mit Tipps, Zurücknehmen und Coach nach jedem Zug. Zählt nicht fürs Rating.' : 'Ohne Tipps und Zurücknehmen. Dein Rating ändert sich nach der Partie.';
-    el.querySelectorAll('[data-e],[data-k],[data-tc]').forEach(b => { const d = b.dataset, on = d.e ? +d.e === c.elo : d.k ? c[d.k] === d.v : +d.tc === c.tc; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
+    $('eloOut').textContent = botElo(); $('eloTxt').textContent = c.auto ? 'So stark wie du. Gewinnst du, wird der nächste Bot stärker, verlierst du, wird er schwächer.' : LV(c.elo);
+    $('eloChips').hidden = c.auto; el.querySelectorAll('[data-elo]').forEach(b => { b.hidden = c.auto; }); el.querySelector('.lvl').classList.toggle('auto', c.auto);
+    $('modeTxt').textContent = c.mode === 'learn' ? 'Mit Tipps, Zurücknehmen und Coach nach jedem Zug. Zählt nicht fürs Rating' + (c.auto ? ', der Bot bleibt danach also gleich stark.' : '.') : 'Ohne Tipps und Zurücknehmen. Dein Rating ändert sich nach der Partie.';
+    el.querySelectorAll('[data-e],[data-k],[data-tc],[data-au]').forEach(b => { const d = b.dataset, on = d.au ? !!+d.au === c.auto : d.e ? +d.e === c.elo : d.k ? c[d.k] === d.v : +d.tc === c.tc; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   }; show();
   el.onclick = e => {
     e.stopPropagation(); const d = e.target.closest('button')?.dataset; if (!d) return;
-    if (d.elo) c.elo = Math.max(200, Math.min(2400, c.elo + +d.elo)); if (d.e) c.elo = +d.e; if (d.k) c[d.k] = d.v; if (d.tc) { c.tc = +d.tc; c.inc = +d.inc; } if (d.a) { $('modal').hidden = true; return begin(); } saveCfg(); show();
+    if (d.elo) c.elo = Math.max(200, Math.min(2400, c.elo + +d.elo)); if (d.e) c.elo = +d.e; if (d.au) c.auto = !!+d.au; if (d.k) c[d.k] = d.v; if (d.tc) { c.tc = +d.tc; c.inc = +d.inc; } if (d.a) { $('modal').hidden = true; return begin(); } saveCfg(); show();
   };
 }
 function begin() {
-  const c = S.cfg; if (!(running() > 3)) return newGame(c);
-  modal(`<h2>Neue Partie?</h2><p class="note">${S.cur.mode === 'rated' ? 'Deine laufende gewertete Partie zählt dann als aufgegeben.' : 'Deine laufende Partie wird verworfen.'}</p><button class="btn go" data-a="y">Neue Partie starten</button><button class="btn" data-a="n">Abbrechen</button>`, a => { if (a !== 'y') return; dropCur(); newGame(c); });
+  const c = S.cfg; if (!(running() > 3)) return newGame({ ...c, elo: botElo() });
+  modal(`<h2>Neue Partie?</h2><p class="note">${S.cur.mode === 'rated' ? 'Deine laufende gewertete Partie zählt dann als aufgegeben.' : 'Deine laufende Partie wird verworfen.'}</p><button class="btn go" data-a="y">Neue Partie starten</button><button class="btn" data-a="n">Abbrechen</button>`, a => { if (a !== 'y') return; dropCur(); newGame({ ...c, elo: botElo() }); });
 }
 function dropCur() { if (S.cur?.mode !== 'rated') return; const g = { ...S.cur, over: true, hold: false, res: 0, white: S.cur.color === 'w' ? 0 : 1, why: 'Aufgegeben' }; g.acc = { u: accuracy(g.moves, 'u') }; saveGame(g); }
 $('side').onclick = e => {

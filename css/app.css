@@ -276,3 +276,4 @@ a{color:var(--ink)}
 @media(max-width:899px){.arc{gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}.hbr{padding:8px}}
 @media(max-width:899px) and (max-height:520px) and (min-width:600px){.arc{grid-template-columns:150px 170px minmax(0,1fr);gap:14px}.hbr{align-self:stretch}}
 @media(max-width:899px){.hbr{align-self:stretch}}
+.au{margin:2px 0 12px}.lvl.auto{justify-content:center;min-height:64px}
