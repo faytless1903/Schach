@@ -49,8 +49,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-t);backg
   @media(max-width:379px){#side .chips{gap:4px}#side .chips button{padding:0 6px;font-size:12.5px}}
 
   /* ---------- Leiste unten ---------- */
-  #nav{inset:auto 0 0;padding:6px max(8px,var(--safe-r)) max(8px,calc(var(--safe-b) - 8px)) max(8px,var(--safe-l));background:#0c0d10;border-top:1px solid #202329}
-  #nav button{min-height:50px}#nav button.on,#nav button.on svg{color:#5b9dff}
+  #nav{inset:auto 0 0;padding:6px max(8px,var(--safe-r)) max(8px,calc(var(--safe-b) - 8px)) max(8px,var(--safe-l));background:#000;border-top:1px solid var(--line)}
+  #nav button{min-height:50px}
   #stage,#page{padding-bottom:calc(72px + var(--safe-b))}
   #nav button{font-size:12px;gap:3px;transition:color .18s,transform .18s}#nav button svg{transition:transform .32s cubic-bezier(.3,1.6,.5,1),color .18s}
   #nav button.on svg{transform:translateY(-1px) scale(1.08)}
@@ -86,7 +86,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-t);backg
 .au-f input{display:block;width:100%;height:60px;padding:24px 16px 6px;border:0;border-radius:14px;background:none;font-size:17px;font-weight:500;outline:none;-webkit-appearance:none;appearance:none}
 .au-f input:disabled{opacity:.6;-webkit-text-fill-color:currentColor}
 .au-f input:-webkit-autofill{-webkit-text-fill-color:var(--ink);caret-color:var(--ink);transition:background-color 99999s}
-.au-f:focus-within{background:var(--up2);box-shadow:inset 0 0 0 2px #1e7bff}
+.au-f:focus-within{background:var(--up2);box-shadow:inset 0 0 0 2px var(--ink)}
 .au-f.bad{box-shadow:inset 0 0 0 2px #e0705c}
 #cPw{padding-right:60px}#cPw[type=password]:not(:placeholder-shown){letter-spacing:.08em}
 .au-eye{position:absolute;right:4px;top:6px;width:48px;height:48px;display:grid;place-items:center;color:var(--mute);border-radius:12px}
@@ -96,14 +96,14 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-t);backg
 .au-gym{text-wrap:balance;color:var(--mute);font-size:14px;padding:9px 4px 0;line-height:1.35}
 #cMsg:not(:empty)+.au-gym{display:none}
 .au-go{margin-top:18px;position:relative;min-height:54px!important;font-size:18px!important}
-.au-go::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;opacity:0}
+.au-go::after{content:"";position:absolute;width:22px;height:22px;border-radius:50%;border:3px solid rgba(21,23,28,.25);border-top-color:var(--on);opacity:0}
 .busy .au-go{pointer-events:none}.busy .au-go span{opacity:0}.busy .au-go::after{opacity:1;animation:spin .75s linear infinite}@keyframes spin{to{transform:rotate(1turn)}}
-.au-sw{display:block;margin:14px auto 0;min-height:44px;padding:0 14px;color:var(--mute);font-size:16px}.au-sw b{color:#7fb2ff;font-weight:700}
+.au-sw{display:block;margin:14px auto 0;min-height:44px;padding:0 14px;color:var(--mute);font-size:16px}.au-sw b{color:var(--ink);font-weight:700}
 .au-skip{align-self:center;min-height:44px;padding:0 18px;color:var(--mute);font-weight:600;font-size:16px;margin-top:8px}
 .au-sw:active,.au-skip:active,.au-x:active{opacity:.55}.busy .au-sw,.busy .au-skip{opacity:.45}
 .au-x{position:absolute;z-index:1;right:calc(var(--safe-r) + 14px);top:calc(var(--safe-t) + 12px);width:44px;height:44px;border-radius:50%;background:var(--up);display:grid;place-items:center;color:var(--mute)}.au-x svg.i{width:20px;height:20px;stroke-width:2.500}
 .au-sent{text-align:center;display:grid;justify-items:center;gap:12px}.au-sent>p:not(.au-gym){color:var(--mute);line-height:1.45;max-width:22em}.au-sent>p b{color:var(--ink);overflow-wrap:anywhere}.au-sent h1:focus{outline:none}.au-sent .btn{margin-top:14px}
-.au-mail{width:64px;height:64px;border-radius:50%;background:rgba(30,123,255,.2);color:#7fb2ff;display:grid;place-items:center}.au-mail svg.i{width:30px;height:30px}
+.au-mail{width:64px;height:64px;border-radius:50%;background:var(--navy);color:var(--ink);display:grid;place-items:center}.au-mail svg.i{width:30px;height:30px}
 /* Erster Auftritt: Text kommt, während das Symbol an seinen Platz gleitet */
 .auth-in .au-brand strong,.auth-in .au-head,.auth-in .au-f,.auth-in .au-gym,.auth-in .au-go,.auth-in .au-sw,.auth-in .au-skip{animation:rise .5s .14s var(--ease) backwards}
 .auth-in .au-f{animation-delay:.18s}.auth-in .au-f+.au-f,.auth-in .au-gym{animation-delay:.22s}.auth-in .au-go,.auth-in .au-sw{animation-delay:.26s}.auth-in .au-skip{animation-delay:.32s}
