@@ -1,5 +1,5 @@
-:root{color-scheme:dark;--bg:#000;--deep:#000;--panel:#17181c;--up:#222429;--up2:#3a3b41;--ink:#f3f4f6;--mute:#9da3af;--line:#2a2c32;--go:#f3f4f6;--on:#15171c;--mid:#3e66a8;--navy:#142b4f;--L:#e4e5e9;--D:#3e66a8;--hl:rgba(30,123,255,.66);--sel:rgba(30,123,255,.9)}
-[data-board=arc]{--L:#e4e5e9;--D:#3e66a8;--hl:rgba(30,123,255,.66);--sel:rgba(30,123,255,.9)}[data-board=holz]{--L:#eed9b6;--D:#b1845c;--hl:rgba(246,226,75,.5);--sel:rgba(246,226,75,.72)}[data-board=grau]{--L:#dcdad5;--D:#8d8f96}
+:root{color-scheme:dark;--bg:#000;--deep:#000;--panel:#17181c;--up:#222429;--up2:#3a3b41;--ink:#f3f4f6;--mute:#9da3af;--line:#2a2c32;--go:#f3f4f6;--on:#15171c;--mid:#5f8dce;--navy:#142b4f;--L:#e4e5e9;--D:#5f8dce;--hl:rgba(30,123,255,.86);--sel:#1e7bff}
+[data-board=arc]{--L:#e4e5e9;--D:#5f8dce;--hl:rgba(30,123,255,.86);--sel:#1e7bff}[data-board=holz]{--L:#eed9b6;--D:#b1845c;--hl:rgba(246,226,75,.5);--sel:rgba(246,226,75,.72)}[data-board=grau]{--L:#dcdad5;--D:#8d8f96}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
@@ -30,7 +30,7 @@ main{flex:1;padding-top:env(safe-area-inset-top,0px)}
 .face{float:left;width:84px;height:51px;margin:0 14px 2px 0}.face svg{display:block;width:100%;height:100%}.face img{display:none}
 .face path{fill:none;stroke-linecap:round}.face path{stroke-width:9}.face .t{stroke:var(--navy)}.face .f{stroke:#f3f4f6;transition:stroke-dasharray .5s cubic-bezier(.3,.8,.3,1)}.face .l{stroke:#ff5a5f;transition:opacity .3s}
 .face text{fill:var(--ink);font-size:19px;font-weight:700;text-anchor:middle;font-variant-numeric:tabular-nums}
-.face.logo{width:48px;height:48px;border-radius:12px;background:linear-gradient(160deg,#1b3167,#0b1428);display:grid;place-items:center}.face.logo svg{display:none}.face.logo img{display:block;width:40px;height:40px}
+.face.logo{width:48px;height:48px;border-radius:12px;background:var(--navy);display:grid;place-items:center}.face.logo svg{display:none}.face.logo img{display:block;width:40px;height:40px}
 #say .tag{display:flex;align-items:center;gap:7px;font-size:18px;font-weight:700;line-height:1.3}#say .tag i{width:22px;height:22px;border-radius:50%;color:#fff;font-size:12px;font-style:normal;font-weight:800;display:grid;place-items:center;flex:none}
 #say small{display:block;color:var(--mute);font-size:14.5px}#say .tag~p{clear:left;padding-top:5px}
 #sayActs{flex:none;display:none}#sayActs:not(:empty){display:flex;gap:8px}
@@ -45,7 +45,7 @@ main{flex:1;padding-top:env(safe-area-inset-top,0px)}
 .mv{padding:4px 6px;border-radius:6px;font-weight:600;min-height:30px}.mv.on{background:var(--up2)}
 .mv i{font-style:normal;font-weight:800;font-size:.85em;margin-left:2px}
 .pbar{display:flex;align-items:center;gap:9px;padding:6px 12px;min-height:46px}
-.ava{width:36px;height:36px;border-radius:11px;background:var(--up2);display:grid;place-items:center;flex:none}.ava.c{background:linear-gradient(160deg,#1b3167,#0b1428)}.ava img{width:28px;height:28px}
+.ava{width:36px;height:36px;border-radius:11px;background:var(--up2);display:grid;place-items:center;flex:none}.ava.c{background:var(--navy)}.ava img{width:28px;height:28px}
 .pbar .nm{font-weight:700;line-height:1.15}.pbar .nm small{font-weight:500;color:var(--mute);font-size:14px;margin-left:4px}
 .cap{height:17px;display:flex;align-items:center;font-size:13px;color:var(--mute);font-weight:600}.cap img{width:16px;height:16px;margin-right:-5px}.cap u{text-decoration:none;margin-left:9px}
 .clk{margin-left:auto;background:var(--panel);border-radius:12px;padding:5px 12px;font-weight:700;font-size:19px;font-variant-numeric:tabular-nums}.clk.on{background:#f3f4f6;color:#15171c}.clk.low{background:#c93c33;color:#fff}
@@ -257,7 +257,7 @@ a{color:var(--ink)}
 @media(max-width:899px){.wrap{padding-top:18px!important}.home{padding-top:18px}.home .hh{min-height:40px;height:40px}}
 
 /* ===== Farben wie Gym Arc (Weiß-Stil): Schwarz, Weiß, Grau. Blau nur in 4 Stufen:
-   #142b4f Navy-Fläche, #3e66a8 Brett und Linien, #1e7bff Markierung auf dem Brett, Symbol-Verlauf ===== */
+   #142b4f Navy-Fläche, #5f8dce Brett und Linien, #1e7bff Markierung auf dem Brett, App-Symbol ===== */
 #nav button{color:rgba(243,244,246,.5)}#nav button.on,#nav button.on svg{color:var(--ink)}
 .arc{background:none}.arc .btn:not(.go){background:rgba(255,255,255,.12)}
 .arc .rt span,.arc .hbi span{color:rgba(243,244,246,.72)}
@@ -279,3 +279,15 @@ a{color:var(--ink)}
 .au{margin:2px 0 12px}.lvl.auto{justify-content:center;min-height:64px}
 /* iOS zeichnet unter die Statusleiste einen weichen Rand von gut 30 px: Überschrift darunter beginnen lassen */
 @media(max-width:899px) and (orientation:portrait){.wrap{padding-top:calc(18px + min(18px,var(--safe-t)))!important}.home{padding-top:calc(18px + min(18px,var(--safe-t)))!important}}
+/* ===== Partie: schlichte Coach-Karte, einheitliche Symbole ===== */
+.ava,.ava.c{background:var(--navy)}.ava.b{background:#e4e5e9}
+.face{float:left;width:auto;height:28px;margin:0 10px 4px 0;padding:0 10px;border-radius:9px;background:var(--up);font-size:15px;font-weight:700;line-height:28px;font-variant-numeric:tabular-nums}
+#say .tag{font-size:17px;min-height:28px}#say .tag i{width:20px;height:20px;font-size:11px}#say small{display:none}#say .tag~p{clear:left!important;padding-top:2px}
+.bubble{font-size:15.5px;line-height:1.4}.coach{border-radius:var(--r)}
+@media(max-width:899px) and (orientation:portrait){
+  .ingame .left{padding-top:min(34px,calc(var(--safe-t)*.55))}
+  .ingame .coach{min-height:108px;max-height:128px;margin:auto 8px 4px;padding:12px 14px;gap:8px}
+  .ingame .coach:has(#sayActs:not(:empty)),.ingame .coach:has(#tip:not([hidden])){max-height:178px}
+  .ingame .acts{margin-top:0}
+}
+@media(max-width:899px){.ingame .coach.open{max-height:calc(100dvh - 160px)!important}}

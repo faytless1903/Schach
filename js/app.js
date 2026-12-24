@@ -38,14 +38,10 @@ const wpov = (l, turn) => (turn === 'w' ? 1 : -1) * val(l);
 const evTxt = v => Math.abs(v) >= 9000 ? 'M' + (10000 - Math.abs(v)) : (Math.abs(v) >= 995 ? Math.round(Math.abs(v) / 100) + '' : (Math.abs(v) / 100).toFixed(1).replace('.', ','));
 const you = v => G.color === 'w' ? v : -v;
 const sgn = v => (Math.abs(v) < 5 ? '0,0' : (v > 0 ? '+' : '−') + evTxt(v)); // aus deiner Sicht
-// Bogen in der Coach-Karte: weiß ist dein Anteil, rot das Stück, das dein letzter Fehler gekostet hat
-$('face').innerHTML = '<img alt=""><svg viewBox="0 0 92 56" role="img"><path class="t" pathLength="100" d="M8 48a38 38 0 0 1 76 0"/><path class="l" pathLength="100" d="M8 48a38 38 0 0 1 76 0"/><path class="f" pathLength="100" d="M8 48a38 38 0 0 1 76 0"/><text x="46" y="49"></text></svg>';
+// Bewertung aus deiner Sicht als Zahl neben dem Zugurteil
 function gauge(v, over) {
-  const f = $('face'), q = s => f.querySelector(s), off = !S.cfg.bar && phase === 'play' || phase === 'drill' || !G; f.classList.toggle('logo', off); if (off) return;
-  const mine = x => Math.max(.04, Math.min(.96, winP(you(x)))), p = over != null ? Math.max(.04, Math.min(.96, G.color === 'w' ? over : 1 - over)) : v == null ? .5 : mine(v);
-  const bad = k => G.moves[k - 1]?.by === 'u' && BAD.has(G.moves[k - 1].cls), k = bad(view) ? view : phase === 'play' && bad(view - 1) ? view - 1 : 0, was = k ? mine(k > 1 ? G.moves[k - 2].v : 20) : 0;
-  q('.f').style.strokeDasharray = `${p * 100} 200`; q('.l').style.strokeDasharray = `${Math.max(p, was) * 100} 200`; q('.l').style.opacity = was > p + .02 ? 1 : 0;
-  const t = over != null ? (over === .5 ? '½' : (G.color === 'w') === !!over ? '1' : '0') : v == null ? '' : sgn(you(v)); q('text').textContent = t; q('svg').setAttribute('aria-label', 'Bewertung für dich ' + t);
+  const f = $('face'), off = !S.cfg.bar && phase === 'play' || phase === 'drill' || !G;
+  const t = off ? '' : over != null ? (over === .5 ? '½' : (G.color === 'w') === !!over ? '1' : '0') : v == null ? '' : sgn(you(v)); f.hidden = !t; f.textContent = t; f.title = 'Bewertung für dich';
 }
 function setBar(v, over) {
   gauge(v, over);
@@ -326,7 +322,7 @@ const board = new Board($('board'), {
 $('board').addEventListener('pointerdown', () => { if (phase === 'play' && G && view < G.moves.length && !G.hold) { jumpLive(); } });
 const jumpLive = () => { closeTip(); view = G.moves.length; deco = {}; renderAll(); };
 const setsHtml = () => `<div class="sets">${Object.entries(SET_NAMES).map(([k, n]) => `<button data-set="${k}" class="${S.cfg.pieces === k ? 'on' : ''}"><div>${['wN', 'bQ', 'wK', 'bN'].map(p => `<img src="${setImg(k)[p]}" alt="">`).join('')}</div>${n}</button>`).join('')}</div>`;
-function applySet() { useSet(S.cfg.pieces); board.redraw(); $('face').firstChild.src = IMG.wN; if (G) renderBars(); }
+function applySet() { useSet(S.cfg.pieces); board.redraw(); if (G) renderBars(); }
 document.addEventListener('click', e => { const b = e.target.closest('[data-set]'); if (!b) return; S.cfg.pieces = b.dataset.set; saveCfg(); applySet(); b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); });
 applySet();
 function renderBoard() {
@@ -341,7 +337,7 @@ function renderBars() {
     const mine = s === G.color, o = other(s); let d = 0, h = ''; const got = t => cnt[o === 'w' ? t.toUpperCase() : t] || 0, have = t => cnt[s === 'w' ? t.toUpperCase() : t] || 0;
     for (const t in full) { d += (have(t) - got(t)) * W[t]; for (let i = got(t); i < full[t]; i++) h += `<img src="${IMG[o + t.toUpperCase()]}" alt="">`; }
     if (G.fen0 !== START) h = ''; if (phase === 'drill') d = 0;
-    $(id).innerHTML = `<div class="ava ${mine ? '' : 'c'}">${pimg(mine ? s + 'K' : 'wN')}</div><div><div class="nm">${mine ? 'Du' : phase === 'drill' ? D.set[D.i].l ? 'Aufgabe' : 'Gegner' : esc(foe())} <small>${phase === 'drill' ? D.set[D.i].l ? mine ? 'Taktik ' + pr() + (D.diff ? ` <span class="${D.diff > 0 ? 'up' : 'dn'}">${D.diff > 0 ? '+' : '−'}${Math.abs(D.diff)}</span>` : '') : D.set[D.i].rating : '' : mine ? G.my || rating() : G.elo}</small></div><div class="cap">${h}${d > 0 ? `<u>+${d}</u>` : ''}</div></div>` + (G.clk && phase !== 'review' ? `<div class="clk" data-clk="${s}"></div>` : !mine && thinking && phase === 'play' ? '<div class="think dots">denkt nach</div>' : '');
+    $(id).innerHTML = `<div class="ava${mine && s === 'b' ? ' b' : ''}">${pimg(mine ? s + 'K' : 'wN')}</div><div><div class="nm">${mine ? 'Du' : phase === 'drill' ? D.set[D.i].l ? 'Aufgabe' : 'Gegner' : esc(foe())} <small>${phase === 'drill' ? D.set[D.i].l ? mine ? 'Taktik ' + pr() + (D.diff ? ` <span class="${D.diff > 0 ? 'up' : 'dn'}">${D.diff > 0 ? '+' : '−'}${Math.abs(D.diff)}</span>` : '') : D.set[D.i].rating : '' : mine ? G.my || rating() : G.elo}</small></div><div class="cap">${h}${d > 0 ? `<u>+${d}</u>` : ''}</div></div>` + (G.clk && phase !== 'review' ? `<div class="clk" data-clk="${s}"></div>` : !mine && thinking && phase === 'play' ? '<div class="think dots">denkt nach</div>' : '');
   }; bar('pTop', board.flip ? 'w' : 'b'); bar('pBot', board.flip ? 'b' : 'w'); if (G.clk && phase !== 'review') drawClk();
 }
 const mvBtn = (m, i) => { const c = m.cls && (phase === 'review' || m.by === 'u') && CLS[m.cls]; return `<button class="mv${view === i + 1 ? ' on' : ''}" data-n="${i + 1}">${esc(de(m.san))}${c && !['good', 'excellent', 'forced', 'book', 'best'].includes(m.cls) ? `<i style="color:${c[2]}">${c[1]}</i>` : ''}</button>`; };
@@ -550,7 +546,7 @@ function me() {
   <div><h2 class="dayh">Daten</h2><div class="grp"><button class="lrow" data-dump="out"><p><b>Spielstand kopieren</b><small>Als Text sichern</small></p>${ic('right')}</button><button class="lrow" data-dump="in"><p><b>Spielstand einfügen</b><small>Zum Beispiel aus der alten App</small></p>${ic('right')}</button></div>
   <details class="src"><summary>Über die App und Quellen</summary><p class="note">Die Gegnerstärken sind Näherungswerte, kein offizielles Rating. Berechnungen: <a href="https://github.com/niklasf/stockfish.js">Stockfish.js</a> (GPL v3), Aufgaben und Eröffnungen: <a href="https://database.lichess.org">Lichess</a> (CC0), Regeln: <a href="https://github.com/jhlywa/chess.js">chess.js</a>, Figuren (teils umgefärbt): Staunton und Holz nach Maurizio Monge (MIT), Arc und Modern nach Maxime Chupin (GPL v3), Klassisch von Colin M.L. Burnett (GPL v2+), Buchdruck von Armando Hernandez Marroquin (GPL v2+), Rund von RhosGFX (CC0).</p></details></div></div></div>`; drawRating();
 }
-function drawRating() { const s = $('rg'); if (!s) return; const h = ratings(), w = s.clientWidth, H = s.clientHeight || 64, a = Math.min(...h.map(x => x.r)) - 15, b = Math.max(...h.map(x => x.r)) + 15, X = i => 6 + i / (h.length - 1) * (w - 16), Y = r => H - 8 - (r - a) / (b - a) * (H - 16); s.setAttribute('viewBox', `0 0 ${w} ${H}`); s.innerHTML = `<polyline points="${h.map((x, i) => X(i) + ',' + Y(x.r)).join(' ')}" fill="none" stroke="#f3f4f6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(h.length - 1)}" cy="${Y(h.at(-1).r)}" r="5.5" fill="#3e66a8" stroke="#f3f4f6" stroke-width="2.5"/>`; }
+function drawRating() { const s = $('rg'); if (!s) return; const h = ratings(), w = s.clientWidth, H = s.clientHeight || 64, a = Math.min(...h.map(x => x.r)) - 15, b = Math.max(...h.map(x => x.r)) + 15, X = i => 6 + i / (h.length - 1) * (w - 16), Y = r => H - 8 - (r - a) / (b - a) * (H - 16); s.setAttribute('viewBox', `0 0 ${w} ${H}`); s.innerHTML = `<polyline points="${h.map((x, i) => X(i) + ',' + Y(x.r)).join(' ')}" fill="none" stroke="#f3f4f6" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(h.length - 1)}" cy="${Y(h.at(-1).r)}" r="5.5" fill="#5f8dce" stroke="#f3f4f6" stroke-width="2.5"/>`; }
 $('page').onclick = e => {
   if (Cloud.click(e)) return; const dd = e.target.closest('[data-dump]')?.dataset.dump; if (dd) return dd === 'in' ? pasteDump() : copyDump();
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
