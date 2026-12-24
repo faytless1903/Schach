@@ -435,11 +435,7 @@ $('acts').onclick = e => {
 };
 function leave() { saveCur(G); } // ein noch nicht bewerteter Zug wird beim Fortsetzen nachgeholt
 function menu() {
-  const can = G.moves.length > 0; modal(`<h2>Partie</h2><button class="btn" data-a="flip">Brett drehen</button>${canFs() ? `<button class="btn" data-a="full">${isFs() ? 'Vollbild beenden' : 'Vollbild'}</button>` : ''}<button class="btn" data-a="sets">Figuren ändern</button><button class="btn" data-a="bar">Bewertungsbalken ${S.cfg.bar ? 'ausblenden' : 'einblenden'}</button><button class="btn" data-a="draw" ${can && G.moves.length > 19 && !G.hold ? '' : 'disabled'}>Remis anbieten${G.moves.length > 19 ? '' : ' (ab Zug 11)'}</button><button class="btn" data-a="res" ${can ? '' : 'disabled'}>Aufgeben</button><button class="btn" data-a="leave">Pause, später weiterspielen</button><button class="btn go" data-a="">Weiterspielen</button>`, a => {
-    if (a === 'full') fullscreen();
-    if (a === 'sets') modal(`<h2>Figuren</h2>${setsHtml()}<button class="btn go" data-a="ok">Fertig</button>`);
-    if (a === 'flip') { board.setFlip(!board.flip); renderAll(); } if (a === 'bar') { S.cfg.bar = !S.cfg.bar; saveCfg(); renderAll(); }
-    if (a === 'draw') { const v = -you(last().v); if (v < -60 || (Math.abs(v) < 40 && G.moves.length > 60)) finish({ w: .5, why: 'Remis vereinbart' }); else (G.mode === 'rated' ? toast : say)('Remis abgelehnt, es geht weiter.'); }
+  modal(`<h2>Partie</h2><button class="btn" data-a="leave">Pause</button><button class="btn" data-a="res" ${G.moves.length ? '' : 'disabled'}>Aufgeben</button>`, a => {
     if (a === 'res') modal('<h2>Aufgeben?</h2><button class="btn go" data-a="n">Weiterspielen</button><button class="btn" data-a="y">Ja, aufgeben</button>', x => x === 'y' && finish({ w: G.color === 'w' ? 0 : 1, why: 'Aufgegeben' }));
     if (a === 'leave') { leave(); tok++; liv?.stop(); clearInterval(clk); G = null; phase = 'setup'; route('play'); }
   });

@@ -36,3 +36,10 @@ const drop = () => {
   el.style.transition = ''; void el.offsetHeight; el.style.translate = ''; if (go) $('modal').click();
 };
 document.addEventListener('touchend', drop); document.addEventListener('touchcancel', drop);
+
+// iOS verkürzt nicht scrollbare Seiten als App um die Höhe der Statusleiste: Blätter um genau diese Lücke nach unten ziehen
+{
+  const p = document.createElement('div'); p.className = 'vp'; document.body.append(p); const app = matchMedia('(display-mode: standalone)');
+  const m = () => { const on = (navigator.standalone || app.matches) && innerHeight > innerWidth, g = on ? screen.height - p.getBoundingClientRect().height : 0; document.documentElement.style.setProperty('--gap', `${Math.max(0, Math.round(g))}px`); };
+  new ResizeObserver(m).observe(p); addEventListener('resize', m); m();
+}

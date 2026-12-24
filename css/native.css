@@ -138,3 +138,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-t);backg
   .ingame .side{height:88dvh}
   .dlg{width:min(640px,100%);grid-template-columns:1fr 1fr}.dlg>:not(.btn),.dlg>.big{grid-column:1/-1}.dlg .sets{grid-template-columns:repeat(6,minmax(0,1fr))}
 }
+
+/* Lücke unter Blättern in der installierten App, höchstens so hoch wie die Statusleiste */
+.vp{position:fixed;inset:0;visibility:hidden;pointer-events:none;z-index:-1}
+@media(max-width:899px) and (orientation:portrait){#modal,.ingame .side{bottom:calc(-1*min(var(--gap,0px),var(--safe-t)))}}
