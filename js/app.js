@@ -235,7 +235,7 @@ function jump(n) {
   closeTip();
   view = Math.max(0, Math.min(G.moves.length, n)); deco = {}; if (phase === 'review') { const m = G.moves[view - 1];
     if (!m) say(`${G.op || 'Partie'}: Geh Zug für Zug durch. Mit dem Stern siehst du jeweils den besten Zug.`);
-    else say((m.sol && m.by === 'u' ? m.sol + ' ' : '') + (m.by === 'b' ? `Mein Zug ${de(m.san)}. ` : '') + (m.by === 'b' ? (m.note.replace(/^Ich spiele [^.]*\./, '').trim()) : m.note || '') + (m.sol && m.by === 'b' ? ' ' + m.sol : '') + (m.by === 'u' && BAD.has(m.cls) && m.mot ? ' ' + merke(m.mot) : ''), m, m.by === 'u' && BAD.has(m.cls) ? [['Ab hier spielen', () => fromHere(view - 1)]] : []);
+    else say((m.sol && m.by === 'u' ? m.sol + ' ' : '') + (m.by === 'b' ? `Mein Zug ${de(m.san)}. ` : '') + (m.by === 'b' ? (m.note.replace(/^Ich spiele [^.]*\./, '').trim()) : m.note || '') + (m.sol && m.by === 'b' ? ' ' + m.sol : '') + (m.by === 'u' && BAD.has(m.cls) && m.mot && !/Prüfe zuerst/.test(m.note) ? ' ' + merke(m.mot) : ''), m, m.by === 'u' && BAD.has(m.cls) ? [['Ab hier spielen', () => fromHere(view - 1)]] : []);
     if (m?.best && BAD.has(m.cls)) deco = { arrows: arrow(m.best, view - 1), before: true };
   } renderBoard(); renderBars(); renderMoves(); renderActs(); barFor(view); renderTip();
 }
