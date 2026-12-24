@@ -480,7 +480,7 @@ async function fullscreen() { const d = document, e = d.documentElement; try { i
 for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { const b = document.querySelector('.fs'); b.querySelector('span').textContent = isFs() ? 'Beenden' : 'Vollbild'; b.setAttribute('aria-label', isFs() ? 'Vollbild beenden' : 'Vollbild'); });
 
 /* ---------- Seiten ---------- */
-let page = 'play'; const NAV = [['play', 'play', 'Spielen'], ['train', 'drill', 'Üben'], ['err', 'stat', 'Fehler'], ['games', 'games', 'Partien'], ['me', 'me', 'Profil']];
+let page = 'play'; const NAV = [['play', 'play', 'Spielen'], ['train', 'drill', 'Aufgaben'], ['err', 'stat', 'Fehler'], ['games', 'games', 'Partien'], ['me', 'me', 'Profil']];
 $('nav').innerHTML = '<h1>Chess Arc</h1>' + NAV.map(([k, i, t]) => `<button data-p="${k}" aria-label="${t}">${ic(i)}<span>${t}</span></button>`).join('') + `<button class="fs" data-fs="1" aria-label="Vollbild">${ic('full')}<span>Vollbild</span></button>`;
 $('nav').onclick = e => { if (e.target.closest('[data-fs]')) return fullscreen(); const p = e.target.closest('button')?.dataset.p; if (!p) return; if (phase !== 'setup' && !(p === 'play' && phase === 'play')) { if (phase === 'play' && G && !G.over) leave(); tok++; liv?.stop(); clearInterval(clk); G = null; D = null; phase = 'setup'; } route(p); };
 function route(p, inner) {
@@ -494,7 +494,7 @@ function themeSheet() { modal(`<div class="dh"><h2>Nach Thema</h2><button data-a
 function train() {
   const own = ownSet(), od = own.filter(p => due(p.key)).length, f = analyse(S.games).focus.find(b => themeOf(b.mot).length), again = Object.keys(S.drill).filter(k => k.startsWith('l:') && S.drill[k].due <= Date.now()).length;
   const line = (icn, a, t, sub, n, off) => `<button class="lrow" ${a} ${off ? 'disabled' : ''}><span class="li">${ic(icn)}</span><p><b>${t}</b><small>${sub}</small></p>${n ? `<em>${n}</em>` : ''}${ic('right')}</button>`;
-  $('page').innerHTML = `<div class="wrap"><h1>Üben</h1><div class="card trate"><div><span class="note">Taktik-Rating</span><b>${pr()}</b></div><div><span class="note">Gelöst</span><b>${S.drill.solved || 0}</b></div></div>
+  $('page').innerHTML = `<div class="wrap"><h1>Aufgaben</h1><div class="card trate"><div><span class="note">Taktik-Rating</span><b>${pr()}</b></div><div><span class="note">Gelöst</span><b>${S.drill.solved || 0}</b></div></div>
   <div class="two"><button class="pick" data-a="tac">${pimg('wQ')}<div><b>Taktik auf deinem Niveau</b><span>10 Aufgaben um ${pr()}, aus echten Lichess-Partien.${again ? ` Davon ${Math.min(3, again)} zum Wiederholen.` : ''}</span></div></button>
   ${f ? `<button class="pick" data-th="${themeOf(f.mot).join(' ')}">${pimg('wB')}<div><b>Dein Schwerpunkt</b><span>${MOT[f.mot][0]}: ${f.n}-mal in deinen Partien. Übe ${themeOf(f.mot).slice(0, 2).map(t => THEMES[t][0]).join(' und ')}.</span></div></button>` : ''}
   <button class="pick" data-a="own" ${own.length ? '' : 'disabled'}>${pimg('wN')}<div><b>Aus deinen Fehlern</b><span>${own.length ? `${od} fällig, ${own.length} insgesamt. Jede Aufgabe stammt aus deinen Partien.` : 'Nach deiner ersten Partie entstehen hier Aufgaben aus deinen eigenen Fehlern.'}</span></div></button>
