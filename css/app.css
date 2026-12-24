@@ -1,5 +1,5 @@
 :root{color-scheme:dark;--bg:#000;--deep:#000;--panel:#17181c;--up:#24262c;--up2:#32353e;--ink:#f3f4f6;--mute:#a3a9b5;--line:#262930;--go:#1669e0;--navy:#16274d;--navy2:#1e3f7d;--L:#c9d3e6;--D:#5f78ae;--hl:rgba(30,123,255,.5);--sel:rgba(30,123,255,.72)}
-[data-board=holz]{--L:#eed9b6;--D:#b1845c;--hl:rgba(246,226,75,.5);--sel:rgba(246,226,75,.72)}[data-board=grau]{--L:#dcdad5;--D:#8d8f96}
+[data-board=arc]{--L:#c9d3e6;--D:#5f78ae;--hl:rgba(30,123,255,.5);--sel:rgba(30,123,255,.72)}[data-board=holz]{--L:#eed9b6;--D:#b1845c;--hl:rgba(246,226,75,.5);--sel:rgba(246,226,75,.72)}[data-board=grau]{--L:#dcdad5;--D:#8d8f96}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
@@ -230,3 +230,28 @@ a{color:#7fb2ff}
 .swr{width:100%;text-align:left}.swr[aria-checked=true] .sw{background:var(--go)}.swr[aria-checked=true] .sw::after{left:25px}
 .pickset{width:100%;display:flex;align-items:center;gap:14px;text-align:left}.pickset p{flex:1}.pickset b,.pickset small{display:block}.pickset small{color:var(--mute);font-size:14px}.two4{display:grid;grid-template-columns:1fr 1fr;border-radius:12px;overflow:hidden}.two4 img{width:46px;height:46px;background:var(--L);display:block}.two4 img+img{background:var(--D)}.pickset svg.i{color:var(--mute)}
 @media(min-width:900px){.hbi{display:block;text-align:center}}
+
+/* ===== Gestaltung: ein Raster, eine Hauptaktion je Seite, Listen statt Kästen ===== */
+:root{--r:22px;--r2:16px}
+.card,.list,.grp,.side,.arc,.tiles button{border-radius:var(--r)!important}.btn,.btn.big,.acc div,.seg{border-radius:var(--r2)}
+.wrap>h1,.home h1{font-size:32px;line-height:40px;min-height:40px}.cols{display:grid;gap:18px}
+.dayh{font-size:15px;font-weight:600;color:var(--mute);margin:4px 4px 8px}.days{display:grid;gap:8px}.days .dayh:not(:first-child){margin-top:12px}.foot{margin:10px 4px 0}
+.grp{background:var(--panel);overflow:hidden}.lrow{width:100%;min-height:66px;padding:10px 14px 10px 16px;display:flex;align-items:center;gap:14px;text-align:left;position:relative}.lrow+.lrow::before{content:"";position:absolute;left:16px;right:0;top:0;height:1px;background:var(--line)}.lrow:has(.li)+.lrow::before{left:70px}
+.lrow p{flex:1}.lrow p b,.lrow p small{display:block}.lrow p b{font-size:16.5px;font-weight:600}.lrow small{color:var(--mute);font-size:14px;line-height:1.3}.lrow>svg.i,.game>svg.i{width:17px;height:17px;color:#6d7484}.lrow:disabled{opacity:.5}button.lrow:active{background:var(--up)}
+.li{width:40px;height:40px;border-radius:12px;background:var(--navy);color:#8fbcff;display:grid;place-items:center;flex:none}.li svg.i{width:21px;height:21px}.li.num{background:var(--up);color:var(--ink);font-weight:700}.lrow em{font-style:normal;font-weight:700;font-size:14px;background:#1669e0;color:#fff;border-radius:12px;min-width:26px;padding:2px 8px;text-align:center}
+.lead{display:grid;gap:14px;padding:18px}.two2{display:grid;grid-template-columns:1fr 1fr}.two2 span,.rt2 span,.three span{display:block;color:var(--mute);font-size:14px}.two2 b,.rt2 b{display:block;font-size:46px;line-height:1.08;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.lt{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px;align-items:center}.lt h2{font-size:23px;line-height:1.15;margin:3px 0 7px;font-weight:700;hyphens:auto}.mb{position:relative;aspect-ratio:1;border-radius:var(--r2);overflow:hidden;background:var(--L);display:block;width:100%}
+.mb>svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--D)}.mb i{position:absolute;width:12.5%;height:12.5%}.mb img{width:100%;height:100%;display:block}.mb svg.ma{fill:#1fa874;opacity:.9}
+.duo2{display:grid;grid-template-columns:1.35fr 1fr;gap:8px}.duo2 .btn{min-height:52px}
+.game{grid-template-columns:32px minmax(0,1fr) auto 17px;min-height:66px;padding:10px 14px;gap:12px;position:relative}.list{gap:0;background:var(--panel)}.game+.game::before{content:"";position:absolute;left:58px;right:0;top:0;height:1px;background:var(--line)}.game p{font-weight:600;font-size:16.5px}.game .r{color:var(--mute);font-weight:500;font-size:14px;white-space:nowrap}.res{width:32px;height:32px;border-radius:10px}
+.hero2{display:grid;gap:16px;padding:18px}.rt2{display:grid;grid-template-columns:auto minmax(0,1fr);gap:22px;align-items:end}.rt2 svg{width:100%;height:64px}.three{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line);padding-top:14px}.three b{display:block;font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}
+.st3{display:flex;align-items:center;background:var(--bg);border-radius:14px;padding:3px}.st3 button{width:44px;height:44px;border-radius:11px;background:var(--up);font-size:21px}.st3 b{min-width:58px;text-align:center;font-size:18px;font-variant-numeric:tabular-nums}
+.sws{display:flex;gap:4px}.sws button{width:44px;height:44px;border-radius:13px;border:4px solid var(--panel);background:linear-gradient(135deg,var(--L) 50%,var(--D) 0)}.sws .on{box-shadow:0 0 0 2px #1e7bff}
+.src{margin:14px 4px 0;color:var(--mute);font-size:14.5px}.src summary{min-height:44px;display:flex;align-items:center;cursor:pointer}.src summary::after{content:"›";margin-left:8px;font-size:19px}.src[open] summary::after{transform:rotate(90deg)}
+.tabs{border:0;align-items:center;min-height:52px;padding-left:16px}.tabs h2{flex:1;font-size:19px}.tabs+.op,.tabs+.pad{padding-top:0}
+.strip .mv{background-clip:border-box}.strip .mv.on{background:none;isolation:isolate}.strip .mv.on::before{content:"";position:absolute;inset:7px 0;border-radius:9px;background:var(--up2);z-index:-1}
+.tiles button{border-radius:var(--r)!important}#eloTxt{min-height:0!important}
+@media(max-width:899px){.wrap{padding:26px 16px 32px!important;gap:14px}.wrap>h1{margin-bottom:0}.cols{gap:16px}.home .hh{min-height:40px}}
+@media(min-width:900px){.wrap{max-width:1000px;gap:20px}.cols{grid-template-columns:1fr 1fr;gap:20px;align-items:start}.wrap>h1{font-size:34px}.days{max-width:760px}.lt h2{font-size:25px}}
+#ng .note#eloTxt{margin:10px 0 12px}#konto:empty{display:none}
+@media(max-width:899px){.wrap{padding-top:18px!important}.home{padding-top:18px}.home .hh{min-height:40px;height:40px}}
