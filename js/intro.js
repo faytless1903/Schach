@@ -1,10 +1,10 @@
 // Übergabe der Startanimation (Markup und CSS stehen in index.html): Das Symbol wandert an seinen Platz in der App.
-// target: Element, auf dem das Symbol landen soll. clay: Symbol wird dabei zum Coach-Gesicht.
+// target: Element, auf dem das Symbol landen soll. home: Ziel liegt auf dem Startbildschirm, der dabei aufblendet.
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches, root = document.documentElement;
 const EASE = 'cubic-bezier(.32,.72,0,1)', wait = ms => new Promise(r => setTimeout(r, ms));
 export const LOGO = `<div class="sp-t">${document.querySelector('#splash .sp-x')?.outerHTML || ''}</div>`;
 let ran = false;
-export async function handOver(target, { clay = false, enter = 'home-in' } = {}) {
+export async function handOver(target, { home = false, enter = 'home-in' } = {}) {
   const sp = document.getElementById('splash'); if (ran || !sp) return; ran = true;
   const show = () => { if (calm()) return; root.classList.add(enter); setTimeout(() => root.classList.remove(enter), 900); };
   if (getComputedStyle(sp).visibility === 'hidden') return sp.remove(); // Seite kam sehr spät, Animation ist schon weg
@@ -14,11 +14,10 @@ export async function handOver(target, { clay = false, enter = 'home-in' } = {})
   if (calm()) { await sp.animate({ opacity: [1, 0] }, { duration: 160, fill: 'forwards' }).finished; return sp.remove(); }
   target.style.opacity = 0; show(); // erst jetzt messen, die Schrift kann inzwischen da sein
   const a = tile.getBoundingClientRect(), b = target.getBoundingClientRect(), k = b.width / a.width, ms = 480;
-  sp.querySelector('.sp-g').animate({ opacity: [1, 0] }, { duration: clay ? 260 : 1, fill: 'forwards', easing: 'ease-out' });
-  if (clay) tile.style.setProperty('--to', 1);
+  sp.querySelector('.sp-g').animate({ opacity: [1, 0] }, { duration: home ? 260 : 1, fill: 'forwards', easing: 'ease-out' });
   await Promise.race([tile.animate({ transform: ['none', `translate(${b.left + b.width / 2 - a.left - a.width / 2}px,${b.top + b.height / 2 - a.top - a.height / 2}px) scale(${k})`] }, { duration: ms, easing: EASE, fill: 'forwards' }).finished, wait(ms + 400)]);
   target.style.opacity = '';
-  if (clay) await sp.animate({ opacity: [1, 0] }, { duration: 120, fill: 'forwards' }).finished;
+  if (home) await sp.animate({ opacity: [1, 0] }, { duration: 120, fill: 'forwards' }).finished;
   sp.remove();
 }
 // Inhalt der App weich einblenden (nach dem Anmelden)
@@ -29,7 +28,7 @@ export { calm, EASE };
 try {
   const d = devicePixelRatio || 1, c = document.createElement('canvas'); c.width = screen.width * d; c.height = screen.height * d;
   if (/iPhone|iPad/.test(navigator.userAgent)) {
-    const g = c.getContext('2d'); g.fillStyle = '#1f1e1c'; g.fillRect(0, 0, c.width, c.height);
+    const g = c.getContext('2d'); g.fillStyle = '#000000'; g.fillRect(0, 0, c.width, c.height);
     const l = document.createElement('link'); l.rel = 'apple-touch-startup-image'; l.media = `(device-width:${screen.width}px) and (device-height:${screen.height}px) and (-webkit-device-pixel-ratio:${d}) and (orientation:portrait)`; l.href = c.toDataURL(); document.head.append(l);
   }
 } catch {}

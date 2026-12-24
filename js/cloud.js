@@ -40,10 +40,10 @@ const EYE = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5
 const TXT = [{ h: 'Anmelden', q: 'Noch kein Konto?', sw: 'Konto erstellen', s: 'Gleiche Anmeldung wie bei Gym Arc.' }, { h: 'Konto erstellen', q: 'Schon ein Konto?', sw: 'Anmelden', s: 'Das Passwort braucht mindestens 8 Zeichen.' }];
 // Links am PC: echte Stellung nach 1. e4 e5 2. Sf3, so wie die App sie zeigt
 function demo() {
-  const I = setImg(document.body.dataset.set || 'staunton'), at = (f, r, h) => `<div style="transform:translate(${f * 100}%,${r * 100}%)">${h}</div>`; let sq = '', pc = '';
+  const I = setImg(document.body.dataset.set || 'arc'), at = (f, r, h) => `<div style="transform:translate(${f * 100}%,${r * 100}%)">${h}</div>`; let sq = '', pc = '';
   for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if ((x + y) % 2) sq += `M${x} ${y}h1v1h-1z`;
   'rnbqkbnr/pppp1ppp/8/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R'.split('/').forEach((row, r) => { let f = 0; for (const c of row) if (+c) f += +c; else { pc += at(f, r, `<img src="${I[(c < 'a' ? 'w' : 'b') + c.toUpperCase()]}" alt="">`); f++; } });
-  return `<div class="au-demo" aria-hidden="true"><div class="au-board"><svg viewBox="0 0 8 8" shape-rendering="crispEdges"><path d="${sq}"/></svg>${at(6, 7, '<u></u>')}${at(5, 5, '<u></u>')}${pc}${at(5, 5, '<b>✓</b>')}</div><div class="au-say"><span class="face"><img src="${I.wN}" alt=""></span><p>Springer f3 greift den Bauern auf e5 an.</p></div></div>`;
+  return `<div class="au-demo" aria-hidden="true"><div class="au-board"><svg viewBox="0 0 8 8" shape-rendering="crispEdges"><path d="${sq}"/></svg>${at(6, 7, '<u></u>')}${at(5, 5, '<u></u>')}${pc}${at(5, 5, '<b>✓</b>')}</div><div class="au-say"><p>Springer f3 greift den Bauern auf e5 an.</p></div></div>`;
 }
 let el = null, neu = false, last = null;
 const $ = q => el.querySelector(q), okMail = v => /^\S+@\S+\.\S+$/.test(v);
@@ -63,7 +63,7 @@ function fit() { const v = visualViewport; if (!el || !v) return; const w = inne
 export function login({ cover = false } = {}) { // cover: aus dem Profil geöffnet, lässt sich schließen
   if (el) return; last = document.activeElement; const t = TXT[0];
   el = document.createElement('div'); el.id = 'auth'; el.className = cover ? 'cover' : ''; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'auH');
-  el.innerHTML = `<div class="au-in">${demo()}<div class="au-pane">${cover ? '<button class="au-x" type="button" aria-label="Schließen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' : ''}<div class="au-col"><div class="au-brand"><div class="au-logo">${LOGO}</div><strong>Schachcoach</strong></div>
+  el.innerHTML = `<div class="au-in">${demo()}<div class="au-pane">${cover ? '<button class="au-x" type="button" aria-label="Schließen"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' : ''}<div class="au-col"><div class="au-brand"><div class="au-logo">${LOGO}</div><strong>Chess Arc</strong></div>
   <div class="au-main"><div class="au-head"><h1 id="auH">${t.h}</h1><p>Damit Partien, Rating und Übungen auf Handy und PC gleich sind.</p></div>
   <form id="cForm" novalidate><div class="au-fs"><label class="au-f"><span>E-Mail</span><input id="cMail" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" value="${esc(ses?.mail || ls(OWNER) || '')}"></label>
   <div class="au-f"><label for="cPw">Passwort</label><input id="cPw" name="password" type="password" autocomplete="current-password" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go"><button class="au-eye" type="button" aria-label="Passwort anzeigen" aria-pressed="false">${EYE}</button></div></div>
@@ -111,18 +111,18 @@ function close(into) { // into: der Startbildschirm kommt weich nach vorn, sonst
   const end = () => { if (el !== me) return; drop(); last?.isConnected && last.focus?.({ preventScroll: true }); }; if (calm()) return end(); if (!cover) setTimeout(homeIn, 90);
   if (cover) return void me.animate({ transform: ['none', 'translateY(100%)'] }, { duration: 340, easing: EASE, fill: 'forwards' }).finished.then(end, end);
   // Text blendet zuerst aus, das Symbol fliegt zum Coach (wie beim Start)
-  const logo = me.querySelector('.au-logo .sp-t'), face = document.getElementById('face'), a = logo.getBoundingClientRect(), b = face.getBoundingClientRect(), fly = into && a.width && b.width, o = { duration: 130, fill: 'forwards', easing: 'ease-out' };
+  const logo = me.querySelector('.au-logo .sp-t'), face = document.querySelector('.hmark') || document.body, a = logo.getBoundingClientRect(), b = face.getBoundingClientRect(), fly = into && a.width && b.width, o = { duration: 130, fill: 'forwards', easing: 'ease-out' };
   me.querySelectorAll('.au-demo,.au-main,.au-skip,.au-brand strong' + (fly ? '' : ',.au-logo')).forEach(x => x.animate({ opacity: [1, 0] }, o));
-  me.animate({ backgroundColor: ['#1f1e1c', 'transparent'] }, { ...o, delay: 90, duration: 260 });
+  me.animate({ backgroundColor: ['#000000', 'transparent'] }, { ...o, delay: 90, duration: 260 });
   if (!fly) return void setTimeout(end, 350);
-  logo.style.setProperty('--to', 1); face.style.opacity = 0;
+  face.style.opacity = 0;
   logo.animate({ transform: ['none', `translate(${b.left + b.width / 2 - a.left - a.width / 2}px,${b.top + b.height / 2 - a.top - a.height / 2}px) scale(${b.width / a.width})`] }, { duration: 480, easing: EASE, fill: 'forwards' });
   setTimeout(() => { face.style.opacity = ''; me.animate({ opacity: [1, 0] }, { ...o, duration: 120 }); setTimeout(end, 120); }, 480);
 }
 const wipe = () => { try { Object.keys(localStorage).filter(k => k.startsWith('sgc.')).forEach(k => localStorage.removeItem(k)); } catch {} };
 const fade = () => { const d = document.createElement('div'); d.className = 'au-fade'; document.body.append(d); return calm() ? null : d.animate({ opacity: [0, 1] }, { duration: 240, easing: 'ease-out' }).finished; };
 export function init(o) {
-  ui = o; const home = () => handOver(document.getElementById('face'), { clay: true }); if (!ON) return void home();
+  ui = o; const home = () => handOver(document.querySelector('.hmark'), { home: true }); if (!ON) return void home();
   const h = new URLSearchParams(location.hash.slice(1)); if (h.get('access_token')) { keep({ access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), expires_in: +h.get('expires_in') }); history.replaceState(null, '', location.pathname);
     try { ses.mail = JSON.parse(atob(ses.at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).email || ''; store(ses); } catch {} if (ls(OWNER) && ses.mail && ls(OWNER) !== ses.mail) { wipe(); ls(OWNER, ses.mail); return location.reload(); } }
   if (ses?.mail) ls(OWNER, ses.mail);

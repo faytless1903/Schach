@@ -9,8 +9,8 @@ const MEIN = { p: 'mein Bauer', n: 'mein Springer', b: 'mein Läufer', r: 'mein 
 export const pieceName = t => NAME[t];
 export const de = s => s.replace(/[NBRQ]/g, c => ({ N: 'S', B: 'L', R: 'T', Q: 'D' })[c]);
 export const CLS = {
-  book: ['Buchzug', '≡', '#b58d63'], best: ['Bester Zug', '★', '#7fb04c'], great: ['Starker Zug', '!', '#5b97c4'],
-  excellent: ['Ausgezeichnet', '✓', '#7fb04c'], good: ['Gut', '✓', '#8aa67a'], forced: ['Erzwungen', '→', '#9a968c'],
+  book: ['Buchzug', '≡', '#8c9bd6'], best: ['Bester Zug', '★', '#1fa874'], great: ['Starker Zug', '!', '#5b97c4'],
+  excellent: ['Ausgezeichnet', '✓', '#1fa874'], good: ['Gut', '✓', '#5f9e8a'], forced: ['Erzwungen', '→', '#8b93a5'],
   inaccuracy: ['Ungenauigkeit', '?!', '#eabb3c'], mistake: ['Fehler', '?', '#ee8f3a'], miss: ['Verpasste Chance', '×', '#ee6b5c'], blunder: ['Patzer', '??', '#e5443b'],
 };
 export const BAD = new Set(['mistake', 'miss', 'blunder']);

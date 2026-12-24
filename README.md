@@ -1,4 +1,4 @@
-# Schachcoach
+# Chess Arc
 
 Schach lernen im Browser: Gegner mit einstellbarem Rating, Live-Bewertung, Zug-Einstufungen, Musterzüge, Analyse und Training aus eigenen Fehlern. Alles rechnet auf dem Gerät, ohne KI-Dienst.
 

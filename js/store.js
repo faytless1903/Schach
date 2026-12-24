@@ -1,8 +1,9 @@
 // Speicher: sofort lokal im Browser, zusätzlich in Supabase, wenn man angemeldet ist (geräteübergreifend)
 import { collection } from './cloud.js';
 const L = { get(k, d) { try { return JSON.parse(localStorage.getItem('sgc.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('sgc.' + k, JSON.stringify(v)); } catch {} } };
-export const DEF = { start: 600, elo: 600, side: 'w', mode: 'learn', tc: 0, pause: true, bar: true, sound: true, board: 'gruen', pieces: 'staunton', ts: 0 };
-export const S = { cfg: { ...DEF, ...L.get('cfg', {}) }, games: L.get('games', []), cur: L.get('cur', null), drill: L.get('drill', {}), online: false };
+export const DEF = { start: 600, elo: 600, side: 'w', mode: 'learn', tc: 0, pause: true, bar: true, sound: true, board: 'arc', pieces: 'arc', look: 'arc', ts: 0 };
+const look = c => (c.look === 'arc' ? c : { ...c, look: 'arc', board: 'arc', pieces: 'arc' }); // alte Einstellung einmal auf die neue Optik umstellen
+export const S = { cfg: { ...DEF, ...look(L.get('cfg', {})) }, games: L.get('games', []), cur: L.get('cur', null), drill: L.get('drill', {}), online: false };
 let col = null; const pend = new Map(); let busy = false;
 let retry; async function flush() {
   if (!col || busy) return; busy = true;
@@ -25,7 +26,7 @@ export async function connect(onSync) {
     const have = new Set();
     for (const d of snap.docs) {
       const v = JSON.parse(JSON.stringify(d.data())); have.add(d.id);
-      if (d.id === 'cfg') { if ((v.ts || 0) > (S.cfg.ts || 0)) S.cfg = { ...DEF, ...v }; }
+      if (d.id === 'cfg') { if ((v.ts || 0) > (S.cfg.ts || 0)) S.cfg = { ...DEF, ...look(v) }; }
       else if (d.id === 'cur') { if ((v.saved || 0) > (S.cur?.saved || 0)) S.cur = v; }
       else if (d.id === 'drill') { if ((v.ts || 0) > (S.drill.ts || 0)) S.drill = v; }
       else if (d.id.startsWith('g_') && !S.games.some(g => g.id === v.id)) S.games.push(v);

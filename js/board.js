@@ -3,8 +3,8 @@ import { SETS } from './pieces.js';
 const cache = {};
 export const setImg = n => (cache[n] ||= Object.fromEntries(Object.entries(SETS[n]).map(([k, v]) => [k, 'data:image/svg+xml;base64,' + btoa(v)])));
 export const IMG = {};
-export const useSet = n => { Object.assign(IMG, setImg(SETS[n] ? n : 'staunton')); };
-useSet('staunton');
+export const useSet = n => { Object.assign(IMG, setImg(SETS[n] ? n : 'arc')); };
+useSet('arc');
 export const pimg = k => `<img src="${IMG[k]}" alt="" draggable="false">`;
 const el = (c, h = '') => { const e = document.createElement('div'); e.className = c; e.innerHTML = h; return e; };
 export class Board {

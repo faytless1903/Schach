@@ -1,11 +1,11 @@
 {
- "name": "Schachcoach",
- "short_name": "Schach",
+ "name": "Chess Arc",
+ "short_name": "Chess Arc",
  "start_url": "./",
  "scope": "./",
  "display": "standalone",
- "background_color": "#1f1e1c",
- "theme_color": "#1f1e1c",
+ "background_color": "#000000",
+ "theme_color": "#000000",
  "lang": "de",
  "icons": [
   {
