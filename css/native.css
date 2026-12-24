@@ -49,9 +49,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-t);backg
   @media(max-width:379px){#side .chips{gap:4px}#side .chips button{padding:0 6px;font-size:12.5px}}
 
   /* ---------- Leiste unten ---------- */
-  #nav{inset:auto max(12px,var(--safe-r)) max(12px,calc(var(--safe-b) - 6px)) max(12px,var(--safe-l));padding:6px;border:0;border-radius:30px;background:rgba(28,30,35,.88);-webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);max-width:520px;margin:0 auto}
-  #nav button{border-radius:24px;min-height:52px}#nav button.on{background:var(--navy2);color:#fff}#nav button.on svg{color:#fff}
-  #stage,#page{padding-bottom:calc(92px + var(--safe-b))}
+  #nav{inset:auto 0 0;padding:6px max(8px,var(--safe-r)) max(8px,calc(var(--safe-b) - 8px)) max(8px,var(--safe-l));background:#0c0d10;border-top:1px solid #202329}
+  #nav button{min-height:50px}#nav button.on,#nav button.on svg{color:#5b9dff}
+  #stage,#page{padding-bottom:calc(72px + var(--safe-b))}
   #nav button{font-size:12px;gap:3px;transition:color .18s,transform .18s}#nav button svg{transition:transform .32s cubic-bezier(.3,1.6,.5,1),color .18s}
   #nav button.on svg{transform:translateY(-1px) scale(1.08)}
 

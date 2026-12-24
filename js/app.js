@@ -363,29 +363,27 @@ function renderAll() { renderTip(); document.body.classList.toggle('ingame', pha
 const TCS = [[0, 0, 'Ohne Uhr'], [300, 0, '5 Min'], [600, 0, '10 Min'], [900, 10, '15 | 10'], [1800, 0, '30 Min']];
 const LV = e => e < 400 ? 'Kennt die Regeln, lässt oft Figuren stehen.' : e < 700 ? 'Übersieht Drohungen und einfache Taktik, so wie viele Einsteiger.' : e < 1000 ? 'Entwickelt vernünftig, patzt aber noch regelmäßig.' : e < 1300 ? 'Solider Hobbyspieler, nutzt einzügige Fehler meist aus.' : e < 1700 ? 'Vereinsniveau, sieht kurze Taktiken zuverlässig.' : e < 2100 ? 'Starker Vereinsspieler, bestraft fast jeden Fehler.' : 'Meisterniveau. Hier wird es sehr schwer.';
 const step = `<button type="button" data-elo="-50" aria-label="Gegner schwächer">−</button>`, plus = `<button type="button" data-elo="50" aria-label="Gegner stärker">+</button>`;
-const bump = d => { S.cfg.elo = Math.max(200, Math.min(2400, S.cfg.elo + d)); saveCfg(); };
 const running = () => S.cur && !S.cur.none && S.cur.moves?.length;
 const KIND = { rapid: 'Rapid', blitz: 'Blitz', bullet: 'Bullet', daily: 'Tagespartie' };
 const gameRow = g => `<button class="game" data-g="${esc(g.id)}"><span class="res ${g.res === 1 ? 'w' : g.res ? 'd' : 'l'}">${g.res === 1 ? '+' : g.res ? '=' : '−'}</span><p>${esc(g.op || 'Freies Spiel')}<br><small>${g.opp ? `${esc(g.opp)} (${g.elo}) · chess.com ${KIND[g.kind] || ''}` : `Coach ${g.elo} · ${g.mode === 'rated' ? 'Gewertet' : 'Lernpartie'}`}<br>${dt(g.ts)}</small></p><span class="r">${g.raw ? '<small>Noch nicht<br>analysiert</small>' : `${pct(g.acc?.u)}<br><small>Genauigkeit</small>`}</span></button>`;
 const allGames = () => [...S.games, ...S.raw.filter(r => !S.games.some(g => g.id === r.id))].sort((a, b) => a.ts - b.ts);
-// Brett auf dem Startbildschirm (Handy): laufende Partie oder Grundstellung, Antippen führt weiter
-function homeBoard(run) {
-  const c = run ? S.cur : null, m = c?.moves.at(-1), fen = m ? m.fen : START, flip = (c ? c.color : S.cfg.side) === 'b', xy = q => { const f = q.charCodeAt(0) - 97, r = 8 - q[1]; return flip ? [7 - f, 7 - r] : [f, r]; };
+// Startbildschirm. Am Handy ein kleines Brett: laufende Partie, sonst die Schlussstellung der letzten
+function homeBoard(c) {
+  const m = c?.moves.at(-1), fen = m ? m.fen : START, flip = (c ? c.color : S.cfg.side) === 'b', xy = q => { const f = q.charCodeAt(0) - 97, r = 8 - q[1]; return flip ? [7 - f, 7 - r] : [f, r]; };
   const at = (q, h, k = '') => { const [x, y] = xy(q); return `<i class="${k}" style="left:${x * 12.5}%;top:${y * 12.5}%">${h}</i>`; }; let sq = '', h = '';
   for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if ((x + y) % 2) sq += `M${x} ${y}h1v1h-1z`;
   if (m) h += at(m.uci.slice(0, 2), '', 'sqh') + at(m.uci.slice(2, 4), '', 'sqh');
   fen.split(' ')[0].split('/').forEach((row, r) => { let f = 0; for (const ch of row) if (+ch) f += +ch; else { h += at('abcdefgh'[f] + (8 - r), pimg((ch < 'a' ? 'w' : 'b') + ch.toUpperCase())); f++; } });
-  const mine = m && fen.split(' ')[1] === c.color;
-  return `<button class="hb" data-a="${run ? 'resume' : 'new'}" aria-label="${run ? 'Laufende Partie fortsetzen' : 'Neue Partie beginnen'}"><svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path d="${sq}"/></svg>${h}</button>${run ? `<p class="hbt">Zug ${Math.ceil(c.moves.length / 2)} gegen ${c.elo}<span>${c.hold ? 'Dein letzter Zug war ein Fehler' : mine ? 'Du bist am Zug' : 'Der Bot ist am Zug'}</span></p>` : ''}`;
+  return `<svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path d="${sq}"/></svg>${h}`;
 }
 function setup(el) {
-  const me = rating(), goal = (Math.floor(me / 200) + 1) * 200, p = Math.max(4, (me - goal + 400) / 4), run = running(), l = allGames().slice(-3).reverse(), f = analyse(S.games).focus[0];
+  const me = rating(), goal = (Math.floor(me / 200) + 1) * 200, p = Math.max(4, (me - goal + 400) / 4), run = running(), all = allGames(), l = all.slice(-3).reverse(), f = analyse(S.games).focus[0], g = run ? S.cur : l[0];
+  const mine = run && g.moves.at(-1).fen.split(' ')[1] === g.color, info = run ? `<b>${mine || g.hold ? 'Du bist am Zug' : 'Bot ist am Zug'}</b><span>Zug ${Math.ceil(g.moves.length / 2)} gegen ${g.elo}</span>` : g ? `<b class="${g.res === 1 ? 'gw' : g.res ? '' : 'gl'}">${g.res === 1 ? 'Gewonnen' : g.res ? 'Remis' : 'Verloren'}</b><span>Letzte Partie</span>` : '<span>Dein Startrating</span>';
   el.innerHTML = `<div class="pad stack home"><div class="hh"><h1>Spielen</h1><div class="hmark" aria-hidden="true">${LOGO}</div></div>
-  <div class="hbw${run ? ' run' : ''}">${homeBoard(run)}</div>
-  <section class="arc"><svg viewBox="0 0 240 136" role="img" aria-label="Dein Rating ${me}, nächstes Ziel ${goal}"><path class="t" d="M18 122a102 102 0 0 1 204 0"/><path class="f" pathLength="100" style="stroke-dasharray:${p} 200" d="M18 122a102 102 0 0 1 204 0"/><text class="n" x="120" y="98">${me}</text><text class="z" x="120" y="124">Ziel ${goal}</text></svg>
-  <div class="lvl">${step}<p>Bot-Stärke<b id="homeElo" aria-live="polite">${S.cfg.elo}</b></p>${plus}</div>
+  <section class="arc"><button class="hb" ${run ? 'data-a="resume" aria-label="Laufende Partie fortsetzen"' : g ? `data-g="${esc(g.id)}" aria-label="Letzte Partie ansehen"` : 'data-a="new" aria-label="Neue Partie beginnen"'}>${homeBoard(g)}</button>
+  <div class="hbr"><svg class="rs" viewBox="0 0 240 136" role="img" aria-label="Dein Rating ${me}, nächstes Ziel ${goal}"><path class="t" d="M18 122a102 102 0 0 1 204 0"/><path class="f" pathLength="100" style="stroke-dasharray:${p} 200" d="M18 122a102 102 0 0 1 204 0"/><text class="n" x="120" y="98">${me}</text><text class="z" x="120" y="124">Ziel ${goal}</text></svg><p class="hbi">${info}</p></div>
   ${run ? `<div class="duo"><button class="btn go big" data-a="resume">Partie fortsetzen</button><button class="btn big" data-a="new">Neue Partie</button></div>` : '<button class="btn go big" data-a="new">Neue Partie</button>'}</section>
-  <div class="tiles"><button data-go="train" class="hi">${ic('puzzle')}<b>Aufgaben</b><span>auf deinem Niveau</span></button><button data-go="err">${ic('stat')}<b>Fehler</b><span>${f ? MOT[f.mot][0] : 'was am meisten kostet'}</span></button></div>
+  <div class="tiles"><button data-go="train" class="hi">${ic('puzzle')}<b>Aufgaben</b><span>dein Niveau</span></button><button data-go="err">${ic('stat')}<b>Fehler</b><span>${f ? MOT[f.mot][0] : 'verstehen'}</span></button></div>
   ${l.length ? `<div><div class="lab"><h2>Letzte Partien</h2><button class="all" data-go="games">Alle</button></div><div class="list">${l.map(gameRow).join('')}</div></div>` : ''}</div>`;
 }
 function newSheet() { // Einstellungen für die neue Partie
@@ -401,10 +399,10 @@ function newSheet() { // Einstellungen für die neue Partie
     $('modeTxt').textContent = c.mode === 'learn' ? 'Mit Tipps, Zurücknehmen und Coach nach jedem Zug. Zählt nicht fürs Rating.' : 'Ohne Tipps und Zurücknehmen. Dein Rating ändert sich nach der Partie.';
     el.querySelectorAll('[data-e],[data-k],[data-tc]').forEach(b => { const d = b.dataset, on = d.e ? +d.e === c.elo : d.k ? c[d.k] === d.v : +d.tc === c.tc; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   }; show();
-  r.oninput = () => { c.elo = +r.value; show(); }; r.onchange = () => { saveCfg(); const h = $('homeElo'); if (h) h.textContent = c.elo; };
+  r.oninput = () => { c.elo = +r.value; show(); }; r.onchange = saveCfg;
   el.onclick = e => {
     e.stopPropagation(); const d = e.target.closest('button')?.dataset; if (!d) return;
-    if (d.elo) c.elo = Math.max(200, Math.min(2400, c.elo + +d.elo)); if (d.e) c.elo = +d.e; if (d.k) c[d.k] = d.v; if (d.tc) { c.tc = +d.tc; c.inc = +d.inc; } if (d.a) { $('modal').hidden = true; return begin(); } saveCfg(); show(); const h = $('homeElo'); if (h) h.textContent = c.elo;
+    if (d.elo) c.elo = Math.max(200, Math.min(2400, c.elo + +d.elo)); if (d.e) c.elo = +d.e; if (d.k) c[d.k] = d.v; if (d.tc) { c.tc = +d.tc; c.inc = +d.inc; } if (d.a) { $('modal').hidden = true; return begin(); } saveCfg(); show();
   };
 }
 function begin() {
@@ -414,7 +412,6 @@ function begin() {
 $('side').onclick = e => {
   const b = e.target.closest('button'); if (e.target.closest('#graph')) { const s = $('graph'), r = s.getBoundingClientRect(); return jump(Math.round((e.clientX - r.left) / r.width * G.moves.length)); } if (!b) return; const d = b.dataset;
   if (d.n) { return jump(+d.n); } if (d.t) { if (d.t === 'x') sideOpen = false; else tab = d.t; return renderSide(); }
-  if (d.elo) { bump(+d.elo); $('homeElo').textContent = S.cfg.elo; return; }
   if (d.g) return openGame(d.g);
   if (d.go) { return route(d.go); }
   if (d.a === 'resume') return resume(JSON.parse(JSON.stringify(S.cur)));
