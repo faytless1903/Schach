@@ -197,3 +197,18 @@ a{color:#7fb2ff}
 .ccr{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}.ccr div{background:var(--up);border-radius:14px;padding:10px 12px}.ccr b{display:block;font-size:24px;line-height:1.15;font-variant-numeric:tabular-nums}.ccr span{color:var(--mute);font-size:13.5px}
 .prog{height:10px;border-radius:5px;background:var(--up);overflow:hidden}.prog i{display:block;height:100%;width:0;border-radius:5px;background:#1e7bff;transition:width .3s}
 @media(max-width:599px){.ccf{flex-direction:column}.ccf input{flex:none}}
+/* Startbildschirm: Brett am Handy, am PC steht das große Brett schon daneben */
+.hbw{display:none}.duo{display:contents}.lvl p{white-space:nowrap}
+@media(max-width:899px){
+  .hbw{display:block;--o:336px}.hbw.run{--o:368px}
+  .hb{display:block;position:relative;width:min(100%,max(248px,100dvh - var(--o) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)));margin:0 auto;aspect-ratio:1;border-radius:20px;overflow:hidden;background:var(--L);transition:transform .16s ease-out}.hb:active{transform:scale(.985)}
+  .hb svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--D)}.hb i{position:absolute;width:12.5%;height:12.5%}.hb img{width:100%;height:100%;display:block}
+  .hbt{display:flex;justify-content:space-between;gap:12px;padding:10px 4px 0;font-weight:600;font-size:15px}.hbt span{color:var(--mute);font-weight:500;text-align:right}
+  .home{gap:12px}.home .hh{min-height:40px}.home h1{font-size:30px}.hmark{width:40px;height:40px}.hmark .sp-t{--t:40px}
+  .arc{display:grid;grid-template-columns:112px minmax(0,1fr);align-items:center;gap:12px 14px;padding:14px;border-radius:24px}.arc svg{width:112px;margin:0}.arc>.btn,.duo{grid-column:1/-1}.duo{display:grid;grid-template-columns:1.35fr 1fr;gap:8px}.duo .btn{font-size:16.5px;padding:0 6px}
+  .arc .n{font-size:64px}.arc .z{font-size:27px}.arc path{stroke-width:20}
+  .arc .lvl{gap:4px;padding:5px;border-radius:17px}.arc .lvl button{width:46px;height:50px;border-radius:13px}.arc .lvl p{font-size:13px}.arc .lvl b{font-size:22px}
+}
+/* sehr flach (Handy quer): Brett links, Bedienung rechts */
+@media(max-width:899px) and (max-height:520px) and (min-width:600px){.home{grid-template-columns:auto minmax(0,1fr);align-items:start}.home>.hh,.home>:nth-child(n+4){grid-column:1/-1}.hbw{width:248px;margin:0}}
+@media(max-width:379px){.arc{grid-template-columns:98px minmax(0,1fr)}.arc svg{width:98px}.duo .btn{font-size:15px}}

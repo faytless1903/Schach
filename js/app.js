@@ -368,12 +368,23 @@ const running = () => S.cur && !S.cur.none && S.cur.moves?.length;
 const KIND = { rapid: 'Rapid', blitz: 'Blitz', bullet: 'Bullet', daily: 'Tagespartie' };
 const gameRow = g => `<button class="game" data-g="${esc(g.id)}"><span class="res ${g.res === 1 ? 'w' : g.res ? 'd' : 'l'}">${g.res === 1 ? '+' : g.res ? '=' : '−'}</span><p>${esc(g.op || 'Freies Spiel')}<br><small>${g.opp ? `${esc(g.opp)} (${g.elo}) · chess.com ${KIND[g.kind] || ''}` : `Coach ${g.elo} · ${g.mode === 'rated' ? 'Gewertet' : 'Lernpartie'}`}<br>${dt(g.ts)}</small></p><span class="r">${g.raw ? '<small>Noch nicht<br>analysiert</small>' : `${pct(g.acc?.u)}<br><small>Genauigkeit</small>`}</span></button>`;
 const allGames = () => [...S.games, ...S.raw.filter(r => !S.games.some(g => g.id === r.id))].sort((a, b) => a.ts - b.ts);
+// Brett auf dem Startbildschirm (Handy): laufende Partie oder Grundstellung, Antippen führt weiter
+function homeBoard(run) {
+  const c = run ? S.cur : null, m = c?.moves.at(-1), fen = m ? m.fen : START, flip = (c ? c.color : S.cfg.side) === 'b', xy = q => { const f = q.charCodeAt(0) - 97, r = 8 - q[1]; return flip ? [7 - f, 7 - r] : [f, r]; };
+  const at = (q, h, k = '') => { const [x, y] = xy(q); return `<i class="${k}" style="left:${x * 12.5}%;top:${y * 12.5}%">${h}</i>`; }; let sq = '', h = '';
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) if ((x + y) % 2) sq += `M${x} ${y}h1v1h-1z`;
+  if (m) h += at(m.uci.slice(0, 2), '', 'sqh') + at(m.uci.slice(2, 4), '', 'sqh');
+  fen.split(' ')[0].split('/').forEach((row, r) => { let f = 0; for (const ch of row) if (+ch) f += +ch; else { h += at('abcdefgh'[f] + (8 - r), pimg((ch < 'a' ? 'w' : 'b') + ch.toUpperCase())); f++; } });
+  const mine = m && fen.split(' ')[1] === c.color;
+  return `<button class="hb" data-a="${run ? 'resume' : 'new'}" aria-label="${run ? 'Laufende Partie fortsetzen' : 'Neue Partie beginnen'}"><svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path d="${sq}"/></svg>${h}</button>${run ? `<p class="hbt">Zug ${Math.ceil(c.moves.length / 2)} gegen ${c.elo}<span>${c.hold ? 'Dein letzter Zug war ein Fehler' : mine ? 'Du bist am Zug' : 'Der Bot ist am Zug'}</span></p>` : ''}`;
+}
 function setup(el) {
   const me = rating(), goal = (Math.floor(me / 200) + 1) * 200, p = Math.max(4, (me - goal + 400) / 4), run = running(), l = allGames().slice(-3).reverse(), f = analyse(S.games).focus[0];
   el.innerHTML = `<div class="pad stack home"><div class="hh"><h1>Spielen</h1><div class="hmark" aria-hidden="true">${LOGO}</div></div>
+  <div class="hbw${run ? ' run' : ''}">${homeBoard(run)}</div>
   <section class="arc"><svg viewBox="0 0 240 136" role="img" aria-label="Dein Rating ${me}, nächstes Ziel ${goal}"><path class="t" d="M18 122a102 102 0 0 1 204 0"/><path class="f" pathLength="100" style="stroke-dasharray:${p} 200" d="M18 122a102 102 0 0 1 204 0"/><text class="n" x="120" y="98">${me}</text><text class="z" x="120" y="124">Ziel ${goal}</text></svg>
-  <div class="lvl">${step}<p>Stärke des Bots<b id="homeElo" aria-live="polite">${S.cfg.elo}</b></p>${plus}</div>
-  ${run ? `<button class="btn go big" data-a="resume">Partie fortsetzen</button><button class="btn big" data-a="new">Neue Partie</button>` : '<button class="btn go big" data-a="new">Neue Partie</button>'}</section>
+  <div class="lvl">${step}<p>Bot-Stärke<b id="homeElo" aria-live="polite">${S.cfg.elo}</b></p>${plus}</div>
+  ${run ? `<div class="duo"><button class="btn go big" data-a="resume">Partie fortsetzen</button><button class="btn big" data-a="new">Neue Partie</button></div>` : '<button class="btn go big" data-a="new">Neue Partie</button>'}</section>
   <div class="tiles"><button data-go="train" class="hi">${ic('puzzle')}<b>Aufgaben</b><span>auf deinem Niveau</span></button><button data-go="err">${ic('stat')}<b>Fehler</b><span>${f ? MOT[f.mot][0] : 'was am meisten kostet'}</span></button></div>
   ${l.length ? `<div><div class="lab"><h2>Letzte Partien</h2><button class="all" data-go="games">Alle</button></div><div class="list">${l.map(gameRow).join('')}</div></div>` : ''}</div>`;
 }
