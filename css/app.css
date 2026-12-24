@@ -181,7 +181,6 @@ a{color:#7fb2ff}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.tiles button{background:var(--panel);border-radius:22px;padding:16px;text-align:left;display:flex;flex-direction:column;transition:transform .16s ease-out}.tiles button:active{transform:scale(.97)}.tiles svg.i{width:26px;height:26px;margin-bottom:22px;color:#ff8a8e}.tiles b{font-size:17px;font-weight:600}.tiles span{color:var(--mute);font-size:15px;line-height:1.3}.tiles .hi{background:var(--navy)}.tiles .hi svg.i{color:#8fbcff}.tiles .hi span{color:#b9c6e2}
 .all{color:#7fb2ff;font-weight:600;min-height:44px;padding:0 4px 0 16px}.home .lab{align-items:center;margin-bottom:4px}
 #ng{text-align:left;gap:16px}#ng h2{text-align:center}#ng .btn{position:sticky;bottom:0}#ng .chips button{flex:1 1 auto;padding:0 10px}#ng .note{margin-top:8px}#ng .seg{background:var(--bg)}
-#fehler{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 12px)}
 .cap:empty{display:none}
 /* dunkle Figuren brauchen auf dunklen Flächen einen hellen Grund */
 .ava{background:var(--D)}.pick img{background:var(--D);border-radius:16px;padding:5px}.seg img,.cap img{filter:drop-shadow(0 0 .6px #dfe6f2) drop-shadow(0 0 .6px #dfe6f2)}

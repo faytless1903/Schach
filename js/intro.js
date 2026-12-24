@@ -3,20 +3,24 @@
 const calm = () => matchMedia('(prefers-reduced-motion:reduce)').matches, root = document.documentElement;
 const EASE = 'cubic-bezier(.32,.72,0,1)', wait = ms => new Promise(r => setTimeout(r, ms));
 export const LOGO = `<div class="sp-t">${document.querySelector('#splash .sp-x')?.outerHTML || ''}</div>`;
-let ran = false;
-export async function handOver(target, { home = false, enter = 'home-in' } = {}) {
+let ran = false, settle; const frame = () => new Promise(r => requestAnimationFrame(r));
+// Erfüllt, sobald der Start vorbei ist. Schweres (Engine, Abgleich) wartet darauf, damit nichts ruckelt.
+export const settled = Promise.race([new Promise(r => (settle = r)), wait(5000)]);
+export async function handOver(target, o = {}) { try { await fly(target, o); } finally { setTimeout(settle, 450); } }
+async function fly(target, { home = false, enter = 'home-in' }) {
   const sp = document.getElementById('splash'); if (ran || !sp) return; ran = true;
-  const show = () => { if (calm()) return; root.classList.add(enter); setTimeout(() => root.classList.remove(enter), 900); };
   if (getComputedStyle(sp).visibility === 'hidden') return sp.remove(); // Seite kam sehr spät, Animation ist schon weg
-  sp.style.animation = 'none';
-  const tile = sp.querySelector('.sp-t'), runs = sp.getAnimations({ subtree: true });
-  if (!calm()) await Promise.race([Promise.all(runs.map(a => a.finished.catch(() => {}))), wait(1300)]);
+  sp.style.animation = 'none'; const tile = sp.querySelector('.sp-t');
   if (calm()) { await sp.animate({ opacity: [1, 0] }, { duration: 160, fill: 'forwards' }).finished; return sp.remove(); }
-  target.style.opacity = 0; show(); // erst jetzt messen, die Schrift kann inzwischen da sein
-  const a = tile.getBoundingClientRect(), b = target.getBoundingClientRect(), k = b.width / a.width, ms = 480;
+  const t0 = await Promise.race([window.spGo, wait(3000)]) || 0; target.style.opacity = 0;
+  await Promise.race([document.fonts?.ready, wait(250)]); await wait(Math.max(0, t0 + 780 - performance.now()));
+  // Ziel vorab ausmessen und einen Moment Luft lassen, dann bewegt sich nur noch das fertige Symbol
+  const w = tile.offsetWidth, x = innerWidth / 2, y = innerHeight / 2, b = target.getBoundingClientRect(); await frame(); await frame(); await wait(Math.max(0, t0 + 890 - performance.now()));
+  const go = tile.animate({ transform: ['translate3d(0,0,0) scale(1)', `translate3d(${b.left + b.width / 2 - x}px,${b.top + b.height / 2 - y}px,0) scale(${b.width / w})`] }, { duration: 560, easing: 'cubic-bezier(.5,0,.1,1)', fill: 'forwards' });
+  await Promise.race([go.ready, wait(200)]); await wait(130); // Inhalt erst einblenden, wenn das Symbol schon fliegt
+  root.classList.add(enter); setTimeout(() => root.classList.remove(enter), 1000);
   sp.querySelector('.sp-g').animate({ opacity: [1, 0] }, { duration: home ? 260 : 1, fill: 'forwards', easing: 'ease-out' });
-  await Promise.race([tile.animate({ transform: ['none', `translate(${b.left + b.width / 2 - a.left - a.width / 2}px,${b.top + b.height / 2 - a.top - a.height / 2}px) scale(${k})`] }, { duration: ms, easing: EASE, fill: 'forwards' }).finished, wait(ms + 400)]);
-  target.style.opacity = '';
+  await Promise.race([go.finished, wait(900)]); target.style.opacity = '';
   if (home) await sp.animate({ opacity: [1, 0] }, { duration: 120, fill: 'forwards' }).finished;
   sp.remove();
 }

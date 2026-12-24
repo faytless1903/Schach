@@ -10,7 +10,7 @@ import { SET_NAMES } from './pieces.js';
 import * as Cloud from './cloud.js';
 import { THEMES, mainTheme, pick } from './taktik.js';
 import { analyse, MOT } from './stats.js';
-import { LOGO } from './intro.js';
+import { LOGO, settled } from './intro.js';
 
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const IC = { play: '<path d="M8 20h8M9 20c0-4 1-6 1-8h4c0 2 1 4 1 8M8.5 12h7"/><circle cx="12" cy="7.5" r="3.5"/>', drill: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>', games: '<path d="M4 6h16M4 12h16M4 18h10"/>', me: '<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>', puzzle: '<path d="M4 9h4a2.5 2.5 0 1 1 5 0h4v4a2.5 2.5 0 1 1 0 5v3H4z"/>', stat: '<path d="M5 20v-7M12 20V4M19 20v-11"/>', hint: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c1 1 1 1.500 1 2.500h6c0-1 0-1.500 1-2.500A6 6 0 0 0 12 3z"/>', undo: '<path d="M4 9h11a5 5 0 0 1 0 10h-4M4 9l4-4M4 9l4 4"/>', threat: '<path d="M12 3l9 17H3zM12 10v4M12 17v.1"/>', chat: '<path d="M4 5h16v11H10l-5 4v-4H4z"/>', more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>', left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', send: '<path d="M12 19V5M6 11l6-6 6 6"/>', best: '<path d="M12 4l2.400 5 5.600.7-4.100 3.800 1.100 5.500-5-2.800-5 2.800 1.100-5.500L4 9.700 9.600 9z"/>', full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>', back: '<path d="M19 12H5M11 6l-6 6 6 6"/>', next: '<path d="M5 12h14M13 6l6 6-6 6"/>' };
@@ -27,7 +27,7 @@ function boot(kind) {
     w.onerror = x => { clearTimeout(t); rej(x); }; e.ready.then(() => { clearTimeout(t); res(e); });
   });
 }
-const engReady = boot('wasm').catch(() => boot('asm').then(e => { e.slow = true; return e; })).then(async e => { eng = e; boot(e.slow ? 'asm' : 'wasm').then(l => { liv = l; }).catch(() => { liv = e; }).then(() => liveReady()); return e; }).catch(() => { say('Die Schach-Engine konnte nicht starten. Lade die Seite bitte neu.'); return new Promise(() => {}); });
+const engReady = settled.then(() => boot('wasm')).catch(() => boot('asm').then(e => { e.slow = true; return e; })).then(async e => { eng = e; boot(e.slow ? 'asm' : 'wasm').then(l => { liv = l; }).catch(() => { liv = e; }).then(() => liveReady()); return e; }).catch(() => { say('Die Schach-Engine konnte nicht starten. Lade die Seite bitte neu.'); return new Promise(() => {}); });
 
 let liveReady; const livReady = new Promise(r => (liveReady = r)); // zweite Engine nur für Balken und Tipps
 
@@ -405,14 +405,14 @@ $('side').onclick = e => {
   if (d.n) { return jump(+d.n); } if (d.t) { if (d.t === 'x') sideOpen = false; else tab = d.t; return renderSide(); }
   if (d.elo) { bump(+d.elo); $('homeElo').textContent = S.cfg.elo; return; }
   if (d.g) return openGame(d.g);
-  if (d.go) { route(d.go === 'err' ? 'me' : d.go); if (d.go === 'err') $('page').querySelector('#fehler')?.scrollIntoView(); return; }
+  if (d.go) { return route(d.go); }
   if (d.a === 'resume') return resume(JSON.parse(JSON.stringify(S.cur)));
   if (d.a === 'new') newSheet();
 };
 $('strip').onclick = e => { const b = e.target.closest('[data-n]'); if (b) jump(+b.dataset.n); };
 $('acts').onclick = e => {
   const a = e.target.closest('button')?.dataset.a; if (!a) return;
-  ({ hint, undo: takeback, threat: showThreat, prev: () => jump(view - 1), next: () => jump(view + 1), slip: nextSlip, home: () => { G = null; tok++; phase = 'setup'; route('play'); },
+  ({ hint, undo: takeback, threat: showThreat, prev: () => jump(view - 1), next: () => jump(view + 1), slip: nextSlip, home: () => { G = null; tok++; phase = 'setup'; route(back); back = 'play'; },
     best: () => { const m = G.moves[view - 1]; if (m?.best) { deco = deco.arrows ? {} : { arrows: arrow(m.best, view - 1) }; renderBoard(); if (deco.arrows) toast('Grün: der beste Zug an dieser Stelle'); } }, side: () => { sideOpen = true; renderSide(); }, menu, quit: quitDrill, solve: drillSolve,
     skip: () => { tok++; nextDrill(); } })[a]?.();
 };
@@ -442,13 +442,13 @@ async function fullscreen() { const d = document, e = d.documentElement; try { i
 for (const n of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(n, () => { const b = document.querySelector('.fs'); b.querySelector('span').textContent = isFs() ? 'Beenden' : 'Vollbild'; b.setAttribute('aria-label', isFs() ? 'Vollbild beenden' : 'Vollbild'); });
 
 /* ---------- Seiten ---------- */
-let page = 'play'; const NAV = [['play', 'play', 'Spielen'], ['train', 'drill', 'Üben'], ['games', 'games', 'Partien'], ['me', 'me', 'Profil']];
+let page = 'play'; const NAV = [['play', 'play', 'Spielen'], ['train', 'drill', 'Üben'], ['err', 'stat', 'Fehler'], ['games', 'games', 'Partien'], ['me', 'me', 'Profil']];
 $('nav').innerHTML = '<h1>Chess Arc</h1>' + NAV.map(([k, i, t]) => `<button data-p="${k}" aria-label="${t}">${ic(i)}<span>${t}</span></button>`).join('') + `<button class="fs" data-fs="1" aria-label="Vollbild">${ic('full')}<span>Vollbild</span></button>`;
 $('nav').onclick = e => { if (e.target.closest('[data-fs]')) return fullscreen(); const p = e.target.closest('button')?.dataset.p; if (!p) return; if (phase !== 'setup' && !(p === 'play' && phase === 'play')) { if (phase === 'play' && G && !G.over) leave(); tok++; liv?.stop(); clearInterval(clk); G = null; D = null; phase = 'setup'; } route(p); };
 function route(p, inner) {
   page = p; $('nav').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.p === (D && phase === 'drill' ? 'train' : p))); $('stage').hidden = p !== 'play'; $('page').hidden = p === 'play'; if (!inner) scrollTo(0, 0);
   if (p === 'play') { if (phase === 'setup') { say(S.games.length ? 'Lust auf eine Runde? Stell mich so stark ein, wie du möchtest.' : 'Hallo, ich bin dein Gegner und Coach. Stell mein Rating ein, dann erkläre ich dir während der Partie jeden Fehler.'); if (!G) { board.set(START); board.deco(); board.setFlip(false); $('pTop').innerHTML = $('pBot').innerHTML = $('strip').innerHTML = $('acts').innerHTML = ''; setBar(null); } } if (!inner || phase === 'setup') renderAll(); return; }
-  document.body.classList.remove('ingame'); ({ train, games, me })[p]();
+  document.body.classList.remove('ingame'); ({ train, err, games, me })[p]();
 }
 const themeOf = mot => MOT[mot][2].filter(t => THEMES[t]);
 function train() {
@@ -459,7 +459,8 @@ function train() {
   <button class="pick" data-a="own" ${own.length ? '' : 'disabled'}>${pimg('bN')}<div><b>Aus deinen Fehlern</b><span>${own.length ? `${od} fällig, ${own.length} insgesamt. Jede Aufgabe stammt aus deinen Partien.` : 'Nach deiner ersten Partie entstehen hier Aufgaben aus deinen eigenen Fehlern.'}</span></div></button></div>
   <div><h2 style="margin-bottom:10px">Nach Thema</h2><div class="chips">${['mateIn1', 'mateIn2', 'fork', 'pin', 'skewer', 'discoveredAttack', 'hangingPiece', 'backRankMate', 'trappedPiece', 'deflection', 'defensiveMove', 'promotion', 'endgame', 'opening'].map(t => `<button data-th="${t}">${THEMES[t][0]}</button>`).join('')}</div></div></div>`;
 }
-function errors() { // Fehlerstatistik im Profil
+const err = () => { $('page').innerHTML = `<div class="wrap"><h1>Fehler</h1>${errors()}</div>`; };
+function errors() { // Fehlerstatistik
   const a = analyse(S.games), pc = x => x.toFixed(1).replace('.', ','); if (!a.games) return '<div class="card stack"><h2>Deine Fehler</h2><p class="note">Nach deiner ersten Partie siehst du hier, welche Fehler dich am meisten kosten und was dagegen hilft.</p></div>';
   if (!a.errors) return '<div class="card stack"><h2>Deine Fehler</h2><p>Bisher keine Fehler gefunden. Spiel gegen eine höhere Stufe.</p></div>';
   const w = a.phases.length > 1 ? [...a.phases].sort((x, y) => y.avg - x.avg)[0] : null, mx = Math.max(...a.phases.map(p => p.avg), .001);
@@ -495,7 +496,6 @@ function me() {
   $('page').innerHTML = `<div class="wrap"><h1>Profil</h1><div class="card hero"><span class="note">Dein Rating hier</span><b>${h.at(-1).r}</b>${h.length > 1 ? '<svg id="rg" style="width:100%;height:120px;margin-top:8px" aria-label="Ratingverlauf"></svg>' : '<p class="note">Der Verlauf startet mit deiner ersten gewerteten Partie.</p>'}</div>
   <div class="stats"><div><b>${g.length}</b><span>Partien</span></div><div><b>${g.length ? Math.round(w / g.length * 100) + ' %' : '–'}</b><span>gewonnen</span></div><div><b>${ac.length ? pct(ac.reduce((a, b) => a + b, 0) / ac.length) : '–'}</b><span>Ø Genauigkeit, letzte 10</span></div></div>
   <div id="ccBox">${ccCard()}</div>
-  <div id="fehler" class="stack">${errors()}</div>
   <div class="card"><h2>Lernen</h2>${sw('pause', 'Bei Fehlern anhalten', 'In Lernpartien darfst du es direkt neu versuchen')}${sw('bar', 'Bewertungsbalken', 'Zeigt live, wer vorne liegt')}</div>
   ${Cloud.card()}
   <div class="card stack"><h2>Spielstand</h2><p class="note">Aus der alten App übernehmen oder als Text sichern.</p><div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn" data-dump="in">Einfügen</button><button class="btn" data-dump="out">Kopieren</button></div></div>
@@ -523,7 +523,7 @@ const ccCard = () => {
   return `<div class="card stack"><div><h2>chess.com</h2><p class="note">${esc(c.u)}</p></div>${Object.keys(c.r || {}).length ? `<div class="ccr">${Object.entries(c.r).map(([k, v]) => `<div><b>${v}</b><span>${KIND[k]}</span></div>`).join('')}</div>` : ''}<p class="note">${ccMsg ? esc(ccMsg) : `${n} ${n === 1 ? 'Partie' : 'Partien'} analysiert${left ? `, ${left} offen` : ''}. Stand: ${dt(c.at)}`}</p><div class="row" style="justify-content:flex-start"><button class="btn go" data-cc="sync" ${ccBusy ? 'disabled' : ''}>${ccBusy ? 'Lädt' : 'Aktualisieren'}</button><button class="btn" data-cc="off">Trennen</button></div></div>`;
 };
 const ccDraw = () => { const b = $('ccBox'); if (b && page === 'me' && !b.contains(document.activeElement?.matches('input') ? document.activeElement : null)) b.innerHTML = ccCard(); };
-const redraw = () => { if (phase !== 'setup') return; if (page === 'play') renderSide(); else if (page === 'games') { const y = scrollY; games(); scrollTo(0, y); } else ccDraw(); };
+const redraw = () => { if (phase !== 'setup') return; if (page === 'play') renderSide(); else if (page === 'games') { const y = scrollY; games(); scrollTo(0, y); } else if (page === 'err') { const y = scrollY; err(); scrollTo(0, y); } else ccDraw(); };
 async function ccSync(name, manual) {
   const u = name || S.cc?.u; if (!u || ccBusy || (!manual && Date.now() - ccAt < 3e5)) return; ccBusy = true; ccMsg = ''; ccAt = Date.now(); if (manual) { document.activeElement?.blur(); ccDraw(); }
   try {
@@ -547,7 +547,9 @@ async function work() {
   } catch (e) { if (e) { console.warn('Analyse', e); saveRaw(S.raw.filter(x => x.id !== id)); if (want === id) { want = null; $('modal').hidden = true; toast('Diese Partie lässt sich nicht auswerten'); } } else auto++; }
   job = null; if (ok && want === id) { want = null; $('modal').hidden = true; openGame(id); } else if (ok) redraw(); work();
 }
+let back = 'play'; // wohin „Fertig“ nach der Analyse führt
 function openGame(id, ply) {
+  if (phase === 'setup') back = page;
   const g = S.games.find(x => x.id === id); if (g) { openReview(JSON.parse(JSON.stringify(g))); if (ply) jump(ply); return; }
   if (!S.raw.some(x => x.id === id)) return; want = id; modal('<h2>Partie wird analysiert</h2><div class="prog" role="progressbar" aria-label="Fortschritt"><i id="anBar"></i></div><p class="note">Jeder Zug wird einzeln bewertet. Das dauert meist unter einer Minute.</p><button class="btn" data-a="x">Abbrechen</button>', () => { want = null; }); work();
 }
@@ -555,7 +557,7 @@ function openGame(id, ply) {
 /* ---------- Start ---------- */
 document.querySelector('.fs').classList.toggle('can', canFs());
 route('play');
-const sync = () => connect(() => { applySet(); document.body.dataset.board = S.cfg.board; if (phase === 'setup') route(page); }).then(() => ccSync());
+const sync = () => connect(() => settled.then(() => { applySet(); document.body.dataset.board = S.cfg.board; if (phase === 'setup') route(page); })).then(() => settled).then(() => ccSync());
 Cloud.init({ modal, toast, onLogin: () => sync(), refresh: () => { if (page === 'me' && phase === 'setup') me(); } });
 sync();
 // Beim Zurückkehren (z. B. nach dem Spielen am anderen Gerät) neu abgleichen
