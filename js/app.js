@@ -229,8 +229,10 @@ function fromHere(n) {
   const go = () => playFrom(n); if (running() > 1) return modal(`<h2>Pausierte Partie verwerfen?</h2><p class="note">${S.cur.mode === 'rated' ? 'Sie ist gewertet und zählt dann als aufgegeben.' : 'Du hast noch eine Partie offen. Sie geht verloren, wenn du ab hier spielst.'}</p><button class="btn go" data-a="n">Abbrechen</button><button class="btn" data-a="y">Ab hier spielen</button>`, a => { if (a === 'y') { dropCur(); go(); } }); go();
 }
 function playFrom(n) { newGame({ fen: fenAt(n), side: G.color, elo: Math.max(200, Math.min(2400, G.elo)), mode: 'learn', tc: 0 }); }
-function nextSlip() { // springt der Reihe nach durch alle eigenen Fehler, am Ende wieder von vorn
-  const l = G.moves.map((m, i) => (m.by === 'u' && (BAD.has(m.cls) || m.cls === 'inaccuracy') ? i + 1 : 0)).filter(Boolean); if (!l.length) return toast('Keine Fehler in dieser Partie'); const k = Math.max(0, l.findIndex(n => n > view)); jump(l[k]); toast(`Fehler ${k + 1} von ${l.length}`);
+function nextSlip() { // springt der Reihe nach durch die eigenen Fehler; Ungenauigkeiten nur, wenn es keine echten Fehler gibt
+  const find = ok => G.moves.map((m, i) => (m.by === 'u' && ok(m.cls) ? i + 1 : 0)).filter(Boolean); let l = find(c => BAD.has(c)), w = 'Fehler'; if (!l.length) { l = find(c => c === 'inaccuracy'); w = 'Ungenauigkeit'; }
+  if (!l.length) return toast('Keine Fehler in dieser Partie'); const n = l.findIndex(x => x > view), k = Math.max(0, n), at = view; jump(l[k]);
+  toast(l.length < 2 && at === l[0] ? (w === 'Fehler' ? 'Das ist der einzige Fehler' : 'Das ist die einzige Ungenauigkeit') : `${n < 0 && at ? 'Wieder von vorn: ' : ''}${w} ${k + 1} von ${l.length}`);
 }
 
 /* ---------- Training ---------- */
