@@ -226,7 +226,7 @@ function jump(n) {
   } renderBoard(); renderBars(); renderMoves(); renderActs(); barFor(view);
 }
 function fromHere(n) {
-  const go = () => playFrom(n); if (running() > 1) return modal(`<h2>Pausierte Partie verwerfen?</h2><p class="note">${S.cur.mode === 'rated' ? 'Sie ist gewertet und zählt dann als aufgegeben.' : 'Du hast noch eine Partie offen. Sie geht verloren, wenn du ab hier spielst.'}</p><button class="btn go" data-a="n">Abbrechen</button><button class="btn" data-a="y">Ab hier spielen</button>`, a => { if (a === 'y') { dropCur(); go(); } }); go();
+  const go = () => playFrom(n); if (running() > 1) return modal(`<h2>Pausierte Partie verwerfen?</h2><p class="note">${S.cur.mode === 'rated' ? 'Sie ist gewertet und zählt dann als aufgegeben.' : 'Du hast noch eine Partie offen. Sie geht verloren, wenn du ab hier spielst.'}</p><button class="btn go" data-a="y">Ab hier spielen</button><button class="btn" data-a="n">Abbrechen</button>`, a => { if (a === 'y') { dropCur(); go(); } }); go();
 }
 function playFrom(n) { newGame({ fen: fenAt(n), side: G.color, elo: Math.max(200, Math.min(2400, G.elo)), mode: 'learn', tc: 0 }); }
 function nextSlip() { // springt der Reihe nach durch die eigenen Fehler; Ungenauigkeiten nur, wenn es keine echten Fehler gibt
@@ -438,7 +438,7 @@ $('acts').onclick = e => {
 function leave() { saveCur(G); } // ein noch nicht bewerteter Zug wird beim Fortsetzen nachgeholt
 function menu() {
   modal(`<h2>Partie</h2><button class="btn" data-a="leave">Pause</button><button class="btn" data-a="res" ${G.moves.length ? '' : 'disabled'}>Aufgeben</button>`, a => {
-    if (a === 'res') modal('<h2>Aufgeben?</h2><button class="btn go" data-a="n">Weiterspielen</button><button class="btn" data-a="y">Ja, aufgeben</button>', x => x === 'y' && finish({ w: G.color === 'w' ? 0 : 1, why: 'Aufgegeben' }));
+    if (a === 'res') modal('<h2>Aufgeben?</h2><button class="btn go" data-a="y">Aufgeben</button><button class="btn" data-a="n">Weiterspielen</button>', x => x === 'y' && finish({ w: G.color === 'w' ? 0 : 1, why: 'Aufgegeben' }));
     if (a === 'leave') { leave(); tok++; liv?.stop(); clearInterval(clk); G = null; phase = 'setup'; route('play'); }
   });
 }
@@ -558,7 +558,7 @@ async function ccSync(name, manual) {
 }
 function ccClick(k) {
   if (k === 'sync') ccSync(null, true); if (k === 'start') { S.cfg.start = S.cc.r.rapid; saveCfg(); const y = scrollY; me(); scrollTo(0, y); }
-  if (k === 'off') modal('<h2>chess.com trennen?</h2><p class="note">Bereits analysierte Partien bleiben erhalten.</p><button class="btn go" data-a="n">Verbunden bleiben</button><button class="btn" data-a="y">Trennen</button>', a => { if (a === 'y') { saveCC({ u: '', at: Date.now() }); saveRaw([]); ccMsg = ''; ccDraw(); } });
+  if (k === 'off') modal('<h2>chess.com trennen?</h2><p class="note">Bereits analysierte Partien bleiben erhalten.</p><button class="btn go" data-a="y">Trennen</button><button class="btn" data-a="n">Verbunden bleiben</button>', a => { if (a === 'y') { saveCC({ u: '', at: Date.now() }); saveRaw([]); ccMsg = ''; ccDraw(); } });
 }
 $('page').addEventListener('submit', e => { if (e.target.id !== 'ccForm') return; e.preventDefault(); const t = ccTry = $('ccIn').value, u = CC.userOf(t); if (u) return ccSync(u, true); $('ccIn').blur(); ccMsg = t.trim() ? 'In diesem Link steht kein Benutzername. Gib einfach deinen chess.com-Namen ein.' : 'Gib deinen Link oder Namen ein.'; ccDraw(); });
 // Auswertung im Hintergrund mit der zweiten Engine: angetippte Partie zuerst, sonst die neuesten. Pausiert, solange du spielst.
