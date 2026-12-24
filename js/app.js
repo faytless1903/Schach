@@ -216,7 +216,7 @@ async function showThreat() {
 const arrow = (pv, n, c = '#1fa874') => { const m = pv && playLine(fenAt(n), pv, 1)[0]; return m ? [{ from: m.from, to: m.to, c }] : []; };
 
 /* ---------- Analyse ---------- */
-function openReview(g) { if (phase === 'play') { back = 'play'; backY = 0; } tok++; liv?.stop(); clearInterval(clk); G = g; G.chat ||= []; C = replay(G); phase = 'review'; tab = 'moves'; sideOpen = false; deco = {}; view = 0; route('play', true); board.setFlip(G.color === 'b'); renderAll(); const f = G.moves.findIndex(m => m.by === 'u' && BAD.has(m.cls)); jump(f < 0 ? G.moves.length : f + 1); if (G.moves.some(m => m.by === 'b' && !m.cls)) gradeBot(); }
+function openReview(g) { if (phase === 'play') { back = 'play'; backY = 0; } tok++; liv?.stop(); clearInterval(clk); G = g; G.chat ||= []; C = replay(G); phase = 'review'; tab = 'moves'; sideOpen = false; deco = {}; view = 0; route('play', true); board.setFlip(G.color === 'b'); renderAll(); jump(0); if (G.moves.some(m => m.by === 'b' && !m.cls)) gradeBot(); }
 function jump(n) {
   view = Math.max(0, Math.min(G.moves.length, n)); deco = {}; if (phase === 'review') { const m = G.moves[view - 1], bad = m && (BAD.has(m.cls) || m.cls === 'inaccuracy'), ans = m?.by === 'b' && BAD.has(m.cls) && G.moves[view]?.best, am = ans && playLine(m.fen, ans, 1)[0], hit = am && G.moves[view].uci === ans[0];
     if (!m) say(`${G.op || 'Partie'}: Geh Zug für Zug durch. Mit dem Stern siehst du jeweils den besten Zug.`);
