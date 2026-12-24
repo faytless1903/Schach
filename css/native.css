@@ -56,10 +56,10 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:var(--safe-t);backg
   #nav button.on svg{transform:translateY(-1px) scale(1.08)}
 
   /* ---------- Druckzustände ---------- */
-  .btn,.game,.pick,.chips button,.seg button,.acts button,.sets button,#sayActs button,#tip{transition:transform .16s ease-out,background-color .18s,color .18s,box-shadow .16s,opacity .16s}
+  .btn,.game,.pick,.chips button,.seg button,.acts button,.sets button,#sayActs button{transition:transform .16s ease-out,background-color .18s,color .18s,box-shadow .16s,opacity .16s}
   .game:hover{background:var(--panel)}.game:active{background:var(--up)}
   .pick:active:not(:disabled){transform:scale(.98)}
-  .chips button:active,.seg button:active,.sets button:active,#sayActs button:active,#tip:active{transform:scale(.95)}
+  .chips button:active,.seg button:active,.sets button:active,#sayActs button:active{transform:scale(.95)}
   .acts button:active:not(:disabled),#nav button:active{transform:scale(.92);opacity:.75}
 }
 
