@@ -259,10 +259,10 @@ a{color:var(--ink)}
 /* ===== Farben wie Gym Arc (Weiß-Stil): Schwarz, Weiß, Grau. Blau nur in 4 Stufen:
    #142b4f Navy-Fläche, #3e66a8 Brett und Linien, #1e7bff Markierung auf dem Brett, Symbol-Verlauf ===== */
 #nav button{color:rgba(243,244,246,.5)}#nav button.on,#nav button.on svg{color:var(--ink)}
-.lead{background:var(--navy)}.arc{background:none}.arc .btn:not(.go),.lead .btn:not(.go){background:rgba(255,255,255,.12)}
-.arc .rt span,.arc .hbi span,.lead .note{color:rgba(243,244,246,.72)}
+.arc{background:none}.arc .btn:not(.go){background:rgba(255,255,255,.12)}
+.arc .rt span,.arc .hbi span{color:rgba(243,244,246,.72)}
 .tiles .hi{background:var(--panel)}.tiles .hi span{color:var(--mute)}
-.kick,.dayh,.topics h3{display:block;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}.kick{color:var(--ink)}.dayh,.topics h3{color:var(--mute)}
+.kick,.dayh,.topics h3{display:block;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}.kick{color:var(--mute)}.dayh,.topics h3{color:var(--mute)}
 .seg,#ng .seg{background:none;padding:0;border-radius:99px}.seg button,.seg button.on{border-radius:99px;background:none}.seg button.on{color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
 .sw::after{background:var(--ink)}.sw[aria-checked=true]::after,.swr[aria-checked=true] .sw::after{background:var(--on)}
 #tip{background:var(--navy);color:var(--ink)}#tip.back{background:var(--up)}
