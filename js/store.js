@@ -1,9 +1,9 @@
 // Speicher: sofort lokal im Browser, zusätzlich in Supabase, wenn man angemeldet ist (geräteübergreifend)
 import { collection } from './cloud.js';
 const L = { get(k, d) { try { return JSON.parse(localStorage.getItem('sgc.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('sgc.' + k, JSON.stringify(v)); } catch {} } };
-export const DEF = { start: 600, elo: 600, side: 'w', mode: 'learn', tc: 0, pause: true, bar: true, sound: true, board: 'arc', pieces: 'arc', look: 'arc', ts: 0 };
+export const DEF = { start: 600, elo: 600, side: 'w', mode: 'learn', tc: 0, pause: true, bar: true, board: 'arc', pieces: 'arc', look: 'arc', ts: 0 };
 const look = c => (c.look === 'arc' ? c : { ...c, look: 'arc', board: 'arc', pieces: 'arc' }); // alte Einstellung einmal auf die neue Optik umstellen
-export const S = { cfg: { ...DEF, ...look(L.get('cfg', {})) }, games: L.get('games', []), cur: L.get('cur', null), drill: L.get('drill', {}), online: false };
+export const S = { cfg: { ...DEF, ...look(L.get('cfg', {})) }, games: L.get('games', []), cur: L.get('cur', null), drill: L.get('drill', {}), cc: L.get('cc', null), raw: L.get('raw', []), online: false };
 let col = null; const pend = new Map(); let busy = false;
 let retry; async function flush() {
   if (!col || busy) return; busy = true;
@@ -20,6 +20,8 @@ export function saveCfg() { S.cfg.ts = Date.now(); L.set('cfg', S.cfg); push('cf
 export function saveCur(g) { S.cur = g ? JSON.parse(JSON.stringify({ ...g, saved: Date.now() })) : { none: true, saved: Date.now() }; L.set('cur', S.cur); push('cur', S.cur); }
 export function saveGame(g) { const c = JSON.parse(JSON.stringify(g)); const i = S.games.findIndex(x => x.id === g.id); if (i < 0) S.games.push(c); else S.games[i] = c; S.games.sort((a, b) => a.ts - b.ts); L.set('games', S.games.slice(-80)); push('g_' + g.id, c); }
 export function saveDrill() { S.drill.ts = Date.now(); L.set('drill', S.drill); push('drill', S.drill); }
+export function saveCC(c) { S.cc = { ...c, ts: Date.now() }; L.set('cc', S.cc); push('cc', S.cc); } // chess.com-Name und Ratings
+export function saveRaw(r) { S.raw = r; L.set('raw', r); } // noch nicht ausgewertete Partien, nur auf diesem Gerät
 export async function connect(onSync) {
   try {
     const c = await collection(); if (!c) return; const snap = await c.get();
@@ -28,14 +30,15 @@ export async function connect(onSync) {
       const v = JSON.parse(JSON.stringify(d.data())); have.add(d.id);
       if (d.id === 'cfg') { if ((v.ts || 0) > (S.cfg.ts || 0)) S.cfg = { ...DEF, ...look(v) }; }
       else if (d.id === 'cur') { if ((v.saved || 0) > (S.cur?.saved || 0)) S.cur = v; }
+      else if (d.id === 'cc') { if ((v.ts || 0) > (S.cc?.ts || 0)) S.cc = v; }
       else if (d.id === 'drill') { if ((v.ts || 0) > (S.drill.ts || 0)) S.drill = v; }
       else if (d.id.startsWith('g_') && !S.games.some(g => g.id === v.id)) S.games.push(v);
     }
     S.games.sort((a, b) => a.ts - b.ts); col = c; S.online = true;
     for (const g of S.games) if (!have.has('g_' + g.id)) pend.set('g_' + g.id, JSON.parse(JSON.stringify(g)));
     const at = Object.fromEntries(snap.docs.map(d => [d.id, d.data()])), newer = (id, v, k) => { if (v?.[k] && v[k] > (at[id]?.[k] || 0)) pend.set(id, JSON.parse(JSON.stringify(v))); };
-    newer('cfg', S.cfg, 'ts'); newer('drill', S.drill, 'ts'); newer('cur', S.cur, 'saved');
-    L.set('cfg', S.cfg); L.set('games', S.games.slice(-80)); L.set('cur', S.cur); L.set('drill', S.drill);
+    newer('cfg', S.cfg, 'ts'); newer('drill', S.drill, 'ts'); newer('cc', S.cc, 'ts'); newer('cur', S.cur, 'saved');
+    L.set('cfg', S.cfg); L.set('games', S.games.slice(-80)); L.set('cur', S.cur); L.set('drill', S.drill); L.set('cc', S.cc);
     flush(); onSync();
   } catch (e) { console.warn('Kein Online-Speicher', e); }
 }

@@ -4,7 +4,8 @@ import { pickMove, botSearch } from './bot.js';
 import { opening, plan } from './openings.js';
 import { CLS, BAD, de, classify, explain, botNote, accuracy, playLine, reason, sent, isThreat, merke, W } from './insight.js';
 import { Board, IMG, pimg, useSet, setImg } from './board.js';
-import { S, saveCfg, saveCur, saveGame, saveDrill, connect, ratings, rating } from './store.js';
+import * as CC from './chesscom.js';
+import { S, saveCfg, saveCur, saveGame, saveDrill, saveCC, saveRaw, connect, ratings, rating } from './store.js';
 import { SET_NAMES } from './pieces.js';
 import * as Cloud from './cloud.js';
 import { THEMES, mainTheme, pick } from './taktik.js';
@@ -16,19 +17,6 @@ const IC = { play: '<path d="M8 20h8M9 20c0-4 1-6 1-8h4c0 2 1 4 1 8M8.5 12h7"/><
 const ic = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
 const other = c => (c === 'w' ? 'b' : 'w'), sleep = ms => new Promise(r => setTimeout(r, ms));
 let eng, liv, G = null, C = null, view = 0, tok = 0, pre = null, phase = 'setup', tab = 'moves', deco = {}, livep = null, sayAct = [], hintLv = 0, D = null, sideOpen = false, thinking = false;
-
-/* ---------- Ton ---------- */
-let ac; const snd = k => {
-  if (!S.cfg.sound) return; try {
-    ac ||= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume();
-    const hit = (t, f, g, d) => { const o = ac.createOscillator(), a = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .55, t + d); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(a).connect(ac.destination); o.start(t); o.stop(t + d); };
-    const t = ac.currentTime + .005;
-    if (k === 'move') hit(t, 330, .5, .08); if (k === 'cap') { hit(t, 420, .6, .07); hit(t + .045, 240, .5, .1); }
-    if (k === 'check') { hit(t, 620, .4, .09); hit(t + .09, 780, .35, .12); } if (k === 'good') { hit(t, 660, .3, .12); hit(t + .11, 990, .3, .2); }
-    if (k === 'bad') hit(t, 170, .5, .22); if (k === 'end') [392, 494, 587].forEach((f, i) => hit(t + i * .12, f, .3, .3));
-  } catch {}
-};
-const mvSnd = m => snd(/[+#]/.test(m.san) ? 'check' : m.captured || m.san.includes('x') ? 'cap' : 'move');
 
 /* ---------- Engine ---------- */
 function boot(kind) {
@@ -44,7 +32,7 @@ const engReady = boot('wasm').catch(() => boot('asm').then(e => { e.slow = true;
 let liveReady; const livReady = new Promise(r => (liveReady = r)); // zweite Engine nur für Balken und Tipps
 
 /* ---------- Partie-Hilfen ---------- */
-const START = new Chess().fen(), lans = g => g.moves.map(m => m.uci), last = () => G.moves[G.moves.length - 1];
+const foe = () => G.opp || 'Coach', START = new Chess().fen(), lans = g => g.moves.map(m => m.uci), last = () => G.moves[G.moves.length - 1];
 const fenAt = n => (n ? G.moves[n - 1].fen : G.fen0), live = () => phase === 'play' && view === G.moves.length;
 const wpov = (l, turn) => (turn === 'w' ? 1 : -1) * val(l);
 const evTxt = v => Math.abs(v) >= 9000 ? 'M' + (10000 - Math.abs(v)) : (Math.abs(v) >= 995 ? Math.round(Math.abs(v) / 100) + '' : (Math.abs(v) / 100).toFixed(1).replace('.', ','));
@@ -105,7 +93,7 @@ async function userMove(m) {
   if (phase === 'drill') return drillMove(m);
   if (!live() || G.over || G.hold || C.turn() !== G.color) return;
   const t = ++tok, fen = C.fen(), legal = C.moves().length, n0 = G.moves.length, myPre = pre;
-  const mv = C.move({ from: m.from, to: m.to, promotion: m.promotion }); mvSnd(mv); clkMove(G.color);
+  const mv = C.move({ from: m.from, to: m.to, promotion: m.promotion }); clkMove(G.color);
   const node = { san: mv.san, uci: mv.lan, fen: C.fen(), by: 'u', v: n0 ? G.moves[n0 - 1].v : 20 }; G.moves.push(node);
   view = G.moves.length; hintLv = 0; deco = {}; thinking = true; renderAll();
   await engReady; liv?.stop(); if (t !== tok) return;
@@ -123,7 +111,7 @@ async function userMove(m) {
   thinking = false; if (view === G.moves.length) barFor(view);
   if (over) return finish();
   if (BAD.has(k.cls)) {
-    snd('bad'); G.slips.push({ fen, uci: mv.lan, best: node.best, cls: k.cls, note: ex.note, sol: ex.solution, mot: ex.mot, loss: node.loss });
+    G.slips.push({ fen, uci: mv.lan, best: node.best, cls: k.cls, note: ex.note, sol: ex.solution, mot: ex.mot, loss: node.loss });
     if (G.mode === 'learn' && S.cfg.pause) { G.hold = true; saveCur(G); holdSay(node); renderAll(); think(); return; }
   }
   say(ex.note, node); saveCur(G); renderAll();
@@ -142,7 +130,7 @@ async function botTurn() {
   const fen = C.fen(), r = await eng.search({ fen: G.fen0, moves: lans(G), ...botSearch(G.elo), movetime: 2500 }); if (t !== tok) return;
   const m = pickMove(C, r.lines, G.elo), easy = C.moves().length < 4 || m.captured, want = 500 + Math.random() * (easy ? 500 : 1300);
   await sleep(Math.max(0, want - (performance.now() - began))); if (t !== tok || G.over) return;
-  const wasLive = view === G.moves.length, mv = C.move({ from: m.from, to: m.to, promotion: m.promotion }); mvSnd(mv); clkMove(other(G.color));
+  const wasLive = view === G.moves.length, mv = C.move({ from: m.from, to: m.to, promotion: m.promotion }); clkMove(other(G.color));
   const node = { san: mv.san, uci: mv.lan, fen: C.fen(), by: 'b', v: G.moves.length ? last().v : 20, note: botNote(fen, mv, r.lines.find(l => l.pv[0] === mv.lan), prevCap(G.moves.length)) };
   const op = G.fen0 === START ? opening([...G.moves.map(x => x.san), mv.san]) : {}; if (op.name) G.op = op.name;
   const prev = last(); G.moves.push(node); thinking = false; if (wasLive) { view = G.moves.length; deco = {}; }
@@ -160,7 +148,7 @@ function finish(how) {
   else if (C.isStalemate()) why = 'Patt'; else if (C.isThreefoldRepetition()) why = 'Dreimalige Stellungswiederholung'; else if (C.isInsufficientMaterial()) why = 'Zu wenig Material'; else why = '50-Züge-Regel';
   G.white = w; G.res = G.color === 'w' ? w : 1 - w; G.why = why; G.acc = { u: accuracy(G.moves, 'u') };
   const old = rating(); if (G.moves.filter(m => m.by === 'u').length < 2 && how) { saveCur(null); G = null; phase = 'setup'; return route('play'); }
-  saveGame(G); saveCur(null); snd('end'); const now = rating();
+  saveGame(G); saveCur(null); const now = rating();
   phase = 'review'; view = G.moves.length; tab = 'moves'; renderAll(); summary(old, now); gradeBot();
 }
 async function gradeBot() { // Botzüge nachträglich einstufen, damit die Analyse vollständig ist
@@ -171,7 +159,7 @@ async function gradeBot() { // Botzüge nachträglich einstufen, damit die Analy
     const r = await eng.search({ fen, multipv: 2, depth: eng.slow ? 8 : 11, movetime: 700 }); if (t !== tok || G !== g) return; if (!r.lines[0]) continue;
     const av = mv.color === 'w' ? n.v : -n.v, k = classify({ fen, before: r.lines, afterV: av, move: mv, prev: i ? (x => x && { to: x.to, captured: x.captured })(playLine(i > 1 ? g.moves[i - 2].fen : g.fen0, [g.moves[i - 1].uci], 1)[0]) : null, book: g.fen0 === START && opening(g.moves.slice(0, i + 1).map(x => x.san)).book, legalCount: legal });
     n.cls = k.cls; n.loss = +k.loss.toFixed(4); n.best = r.lines[0].pv.slice(0, 7);
-    if (r.lines[0].pv[0] !== n.uci && (BAD.has(n.cls))) n.sol = `Für mich besser gewesen wäre ${de(playLine(fen, r.lines[0].pv, 1)[0].san)}.`;
+    if (r.lines[0].pv[0] !== n.uci && (BAD.has(n.cls))) n.sol = `${g.opp ? 'Für ihn' : 'Für mich'} besser gewesen wäre ${de(playLine(fen, r.lines[0].pv, 1)[0].san)}.`;
   }
   g.acc = { u: accuracy(g.moves, 'u'), b: accuracy(g.moves, 'b') }; saveGame(g); if (G === g && phase === 'review') { renderAll(); const a = $('mAccB'); if (a) a.textContent = pct(g.acc.b); }
 }
@@ -180,7 +168,7 @@ function summary(old, now) {
   const t = G.res === 1 ? 'Gewonnen!' : G.res ? 'Remis' : 'Verloren', slips = G.slips.length;
   modal(`<h2>${t}</h2><p class="note">${esc(G.why)} nach ${Math.ceil(G.moves.length / 2)} Zügen${G.op ? ' · ' + esc(G.op) : ''}</p>
   ${G.mode === 'rated' ? `<p>Dein Rating: <b>${now}</b> (${now >= old ? '+' : '−'}${Math.abs(now - old)})</p>` : ''}
-  <div class="acc"><div><span>Deine Genauigkeit</span><b>${pct(G.acc.u)}</b></div><div><span>Coach (${G.elo})</span><b id="mAccB">${pct(G.acc.b)}</b></div></div>
+  <div class="acc"><div><span>Deine Genauigkeit</span><b>${pct(G.acc.u)}</b></div><div><span>${esc(foe())} (${G.elo})</span><b id="mAccB">${pct(G.acc.b)}</b></div></div>
   <button class="btn go big" data-a="rev">Partie analysieren</button>${slips ? `<button class="btn" data-a="drill">${slips === 1 ? 'Deinen Fehler' : `Deine ${slips} Fehler`} üben</button>` : ''}<button class="btn" data-a="again">Revanche</button>`, a => {
     if (a === 'again') newGame({ ...S.cfg, side: other(G.color), elo: G.elo, mode: G.mode, tc: G.tc, inc: G.inc }); if (a === 'drill') startDrill('own', G); if (a === 'rev' || !a) openReview(G);
   });
@@ -248,11 +236,11 @@ function jump(n) {
   closeTip();
   view = Math.max(0, Math.min(G.moves.length, n)); deco = {}; if (phase === 'review') { const m = G.moves[view - 1];
     if (!m) say(`${G.op || 'Partie'}: Geh Zug für Zug durch. Mit dem Stern siehst du jeweils den besten Zug.`);
-    else say((m.sol && m.by === 'u' ? m.sol + ' ' : '') + (m.by === 'b' ? `Mein Zug ${de(m.san)}. ` : '') + (m.by === 'b' ? (m.note.replace(/^Ich spiele [^.]*\./, '').trim()) : m.note || '') + (m.sol && m.by === 'b' ? ' ' + m.sol : '') + (m.by === 'u' && BAD.has(m.cls) && m.mot && !/Prüfe zuerst/.test(m.note) ? ' ' + merke(m.mot) : ''), m, m.by === 'u' && BAD.has(m.cls) ? [['Ab hier spielen', () => fromHere(view - 1)]] : []);
+    else say((m.sol && m.by === 'u' ? m.sol + ' ' : '') + (m.by === 'b' ? `${G.opp ? 'Dein Gegner spielt' : 'Mein Zug'} ${de(m.san)}. ` : '') + (m.by === 'b' ? ((m.note || '').replace(/^Ich spiele [^.]*\./, '').trim()) : m.note || '') + (m.sol && m.by === 'b' ? ' ' + m.sol : '') + (m.by === 'u' && BAD.has(m.cls) && m.mot && !/Prüfe zuerst/.test(m.note) ? ' ' + merke(m.mot) : ''), m, m.by === 'u' && BAD.has(m.cls) ? [['Ab hier spielen', () => fromHere(view - 1)]] : []);
     if (m?.best && BAD.has(m.cls)) deco = { arrows: arrow(m.best, view - 1), before: true };
   } renderBoard(); renderBars(); renderMoves(); renderActs(); barFor(view); renderTip();
 }
-function fromHere(n) { newGame({ fen: fenAt(n), side: G.color, elo: G.elo, mode: 'learn', tc: 0 }); }
+function fromHere(n) { newGame({ fen: fenAt(n), side: G.color, elo: Math.max(200, Math.min(2400, G.elo)), mode: 'learn', tc: 0 }); }
 function nextSlip() { const i = G.moves.findIndex((m, k) => k >= view && m.by === 'u' && (BAD.has(m.cls) || m.cls === 'inaccuracy')); if (i < 0) { toast('Keine weiteren Fehler'); return jump(G.moves.length); } jump(i + 1); }
 
 /* ---------- Training ---------- */
@@ -278,7 +266,7 @@ async function startDrill(kind, g, themes) {
 function loadDrill() {
   const p = D.set[D.i], t = ++tok; phase = 'drill'; D.st = p.setup ? 'wait' : 'go'; D.miss = false; D.lv = 0; D.k = 0; D.b = p.setup ? 1 : 0; const col = p.fen.split(' ')[1]; G = { fen0: p.fen0, moves: [], color: col, drill: true, elo: 0 }; C = new Chess(p.fen0); view = 0; deco = {}; route('play', true); board.setFlip(col === 'b');
   say(`${col === 'w' ? 'Weiß' : 'Schwarz'} am Zug. ${D.kind === 'own' ? 'Hier hast du dich in einer Partie vertan. Was ist besser?' : p.theme.startsWith('mateIn') ? `Finde das ${THEMES[p.theme][0]}!` : 'Finde den besten Zug!'}`); setBar(null); renderAll();
-  if (p.setup) setTimeout(() => { if (t !== tok) return; const u = p.setup.uci; C.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); G.moves.push(p.setup); view = 1; D.st = 'go'; mvSnd(p.setup); renderAll(); }, 550);
+  if (p.setup) setTimeout(() => { if (t !== tok) return; const u = p.setup.uci; C.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); G.moves.push(p.setup); view = 1; D.st = 'go'; renderAll(); }, 550);
 }
 function rate(win) { // Taktik-Rating: nur der erste Versuch zählt
   const p = D.set[D.i]; if (!p.l || D.rated) return; D.rated = true; const a = pr(), e = 1 / (1 + 10 ** ((p.rating - a) / 400)), c = (S.drill.pc = (S.drill.pc || 0) + 1);
@@ -286,14 +274,14 @@ function rate(win) { // Taktik-Rating: nur der erste Versuch zählt
 }
 const themeTip = p => (p.theme ? ` ${THEMES[p.theme][0]}: ${THEMES[p.theme][1]}` : '');
 async function drillMove(m) {
-  if (D.st !== 'go') return; const p = D.set[D.i], fen = C.fen(), mv = C.move({ from: m.from, to: m.to, promotion: m.promotion }), t = ++tok; mvSnd(mv); G.moves.push({ san: mv.san, uci: mv.lan, fen: C.fen(), by: 'u' }); view = G.moves.length; deco = {}; D.st = 'wait'; renderBoard(); renderActs();
+  if (D.st !== 'go') return; const p = D.set[D.i], fen = C.fen(), mv = C.move({ from: m.from, to: m.to, promotion: m.promotion }), t = ++tok; G.moves.push({ san: mv.san, uci: mv.lan, fen: C.fen(), by: 'u' }); view = G.moves.length; deco = {}; D.st = 'wait'; renderBoard(); renderActs();
   const sol = p.best, exact = mv.lan === sol[D.k]; let ok = exact || C.isCheckmate();
   if (!ok && !p.l) { await engReady; const a = await eng.search({ fen, depth: 12, movetime: 900 }), b = C.isGameOver() ? null : await eng.search({ fen: C.fen(), depth: 12, movetime: 900 }); if (t !== tok) return; ok = winP(val(a.lines[0])) - winP(b?.lines[0] ? -val(b.lines[0]) : 0) < .04; }
-  if (!ok) { snd('bad'); if (!D.miss && !D.lv) rate(false); D.miss = true; D.st = 'no'; say(`${de(mv.san)} ist es noch nicht. Schau noch einmal auf alle Schachgebote, Schlagzüge und Drohungen.`, { cls: 'mistake' }, [['Nochmal', () => { C.undo(); G.moves.pop(); view = G.moves.length; D.st = 'go'; deco = {}; say('Versuch es noch einmal.'); renderAll(); }, 1], ['Lösung zeigen', drillSolve]]); return renderAll(); }
+  if (!ok) { if (!D.miss && !D.lv) rate(false); D.miss = true; D.st = 'no'; say(`${de(mv.san)} ist es noch nicht. Schau noch einmal auf alle Schachgebote, Schlagzüge und Drohungen.`, { cls: 'mistake' }, [['Nochmal', () => { C.undo(); G.moves.pop(); view = G.moves.length; D.st = 'go'; deco = {}; say('Versuch es noch einmal.'); renderAll(); }, 1], ['Lösung zeigen', drillSolve]]); return renderAll(); }
   if (p.l && !C.isGameOver() && sol.length > D.k + 2) {
-    D.k += 2; say('Richtig!', { cls: 'best' }); await sleep(420); if (t !== tok) return; const u = sol[D.k - 1], x = C.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); mvSnd(x); G.moves.push({ san: x.san, uci: x.lan, fen: C.fen(), by: 'b' }); view = G.moves.length; D.st = 'go'; say('Richtig! Wie geht es weiter?', { cls: 'best' }); return renderAll();
+    D.k += 2; say('Richtig!', { cls: 'best' }); await sleep(420); if (t !== tok) return; const u = sol[D.k - 1], x = C.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u[4] }); G.moves.push({ san: x.san, uci: x.lan, fen: C.fen(), by: 'b' }); view = G.moves.length; D.st = 'go'; say('Richtig! Wie geht es weiter?', { cls: 'best' }); return renderAll();
   }
-  snd('good'); if (!D.miss && !D.lv) rate(true); done(true); say(exact || C.isCheckmate() ? `${de(mv.san)} ist richtig.${sent(reason(fen, [mv.lan, ...sol.slice(D.k + 1)]))}${themeTip(p)}` : `${de(mv.san)} ist genauso stark.`, { cls: 'best' }, nextBtn()); renderAll();
+  if (!D.miss && !D.lv) rate(true); done(true); say(exact || C.isCheckmate() ? `${de(mv.san)} ist richtig.${sent(reason(fen, [mv.lan, ...sol.slice(D.k + 1)]))}${themeTip(p)}` : `${de(mv.san)} ist genauso stark.`, { cls: 'best' }, nextBtn()); renderAll();
 }
 function done(ok) {
   D.st = 'done'; const p = D.set[D.i], k = p.key, r = S.drill[k] || { n: 0 }, clean = ok && !D.miss && !D.lv; r.n = clean ? Math.min(4, r.n + 1) : 0; r.due = Date.now() + (clean ? IV[r.n] : p.l ? 1 : 0) * DAY;
@@ -332,7 +320,7 @@ function renderBars() {
     const mine = s === G.color, o = other(s); let d = 0, h = ''; const got = t => cnt[o === 'w' ? t.toUpperCase() : t] || 0, have = t => cnt[s === 'w' ? t.toUpperCase() : t] || 0;
     for (const t in full) { d += (have(t) - got(t)) * W[t]; for (let i = got(t); i < full[t]; i++) h += `<img src="${IMG[o + t.toUpperCase()]}" alt="">`; }
     if (G.fen0 !== START) h = '';
-    $(id).innerHTML = `<div class="ava ${mine ? '' : 'c'}">${pimg(mine ? s + 'K' : 'wN')}</div><div><div class="nm">${mine ? 'Du' : phase === 'drill' ? D.set[D.i].l ? 'Aufgabe' : 'Gegner' : 'Coach'} <small>${phase === 'drill' ? D.set[D.i].l ? mine ? 'Taktik ' + pr() + (D.diff ? ` <span class="${D.diff > 0 ? 'up' : 'dn'}">${D.diff > 0 ? '+' : '−'}${Math.abs(D.diff)}</span>` : '') : D.set[D.i].rating : '' : mine ? G.my || rating() : G.elo}</small></div><div class="cap">${h}${d > 0 ? `<u>+${d}</u>` : ''}</div></div>` + (G.clk ? `<div class="clk" data-clk="${s}"></div>` : !mine && thinking && phase === 'play' ? '<div class="think dots">denkt nach</div>' : '');
+    $(id).innerHTML = `<div class="ava ${mine ? '' : 'c'}">${pimg(mine ? s + 'K' : 'wN')}</div><div><div class="nm">${mine ? 'Du' : phase === 'drill' ? D.set[D.i].l ? 'Aufgabe' : 'Gegner' : esc(foe())} <small>${phase === 'drill' ? D.set[D.i].l ? mine ? 'Taktik ' + pr() + (D.diff ? ` <span class="${D.diff > 0 ? 'up' : 'dn'}">${D.diff > 0 ? '+' : '−'}${Math.abs(D.diff)}</span>` : '') : D.set[D.i].rating : '' : mine ? G.my || rating() : G.elo}</small></div><div class="cap">${h}${d > 0 ? `<u>+${d}</u>` : ''}</div></div>` + (G.clk ? `<div class="clk" data-clk="${s}"></div>` : !mine && thinking && phase === 'play' ? '<div class="think dots">denkt nach</div>' : '');
   }; bar('pTop', board.flip ? 'w' : 'b'); bar('pBot', board.flip ? 'b' : 'w'); if (G.clk) drawClk();
 }
 const mvBtn = (m, i) => { const c = m.cls && (phase === 'review' || m.by === 'u') && CLS[m.cls]; return `<button class="mv${view === i + 1 ? ' on' : ''}" data-n="${i + 1}">${esc(de(m.san))}${c && !['good', 'excellent', 'forced', 'book', 'best'].includes(m.cls) ? `<i style="color:${c[2]}">${c[1]}</i>` : ''}</button>`; };
@@ -357,10 +345,10 @@ function renderSide() {
   if (G.op) h += `<div class="op"><b>${esc(G.op)}</b>${G.fen0 === START ? `<span>${esc(plan(G.op, G.color))}</span>` : ''}</div>`;
   {
     h += '<div class="pbody">'; if (phase === 'review') {
-      h += `<div class="acc"><div><span>Deine Genauigkeit</span><b>${pct(G.acc?.u)}</b></div><div><span>Coach (${G.elo})</span><b>${pct(G.acc?.b)}</b></div></div>`; }
+      h += `<div class="acc"><div><span>Deine Genauigkeit</span><b>${pct(G.acc?.u)}</b></div><div><span>${esc(foe())} (${G.elo})</span><b>${pct(G.acc?.b)}</b></div></div>`; }
     h += '<svg class="graph" id="graph" aria-label="Bewertungsverlauf"></svg>';
     h += '<div class="moves" id="moves"></div>';
-    if (phase === 'review') { const n = (k, by) => G.moves.filter(m => m.cls === k && m.by === by).length; h += `<div class="ct"><span></span><small>Du</small><span></span><small>Coach</small>${Object.entries(CLS).filter(([k]) => k !== 'forced').map(([k, c]) => `<span>${c[0]}</span><b style="color:${c[2]}">${n(k, 'u')}</b><i class="b" style="background:${c[2]};font-style:normal">${c[1]}</i><b style="color:${c[2]}">${n(k, 'b')}</b>`).join('')}</div>`; }
+    if (phase === 'review') { const n = (k, by) => G.moves.filter(m => m.cls === k && m.by === by).length; h += `<div class="ct"><span></span><small>Du</small><span></span><small>${G.opp ? 'Gegner' : 'Coach'}</small>${Object.entries(CLS).filter(([k]) => k !== 'forced').map(([k, c]) => `<span>${c[0]}</span><b style="color:${c[2]}">${n(k, 'u')}</b><i class="b" style="background:${c[2]};font-style:normal">${c[1]}</i><b style="color:${c[2]}">${n(k, 'b')}</b>`).join('')}</div>`; }
     h += '</div>'; }
   el.innerHTML = h; renderMoves();
 }
@@ -374,12 +362,17 @@ function renderAll() { renderTip(); document.body.classList.toggle('ingame', pha
 /* Startbildschirm */
 const TCS = [[0, 0, 'Ohne Uhr'], [300, 0, '5 Min'], [600, 0, '10 Min'], [900, 10, '15 | 10'], [1800, 0, '30 Min']];
 const LV = e => e < 400 ? 'Kennt die Regeln, lässt oft Figuren stehen.' : e < 700 ? 'Übersieht Drohungen und einfache Taktik, so wie viele Einsteiger.' : e < 1000 ? 'Entwickelt vernünftig, patzt aber noch regelmäßig.' : e < 1300 ? 'Solider Hobbyspieler, nutzt einzügige Fehler meist aus.' : e < 1700 ? 'Vereinsniveau, sieht kurze Taktiken zuverlässig.' : e < 2100 ? 'Starker Vereinsspieler, bestraft fast jeden Fehler.' : 'Meisterniveau. Hier wird es sehr schwer.';
+const step = `<button type="button" data-elo="-50" aria-label="Gegner schwächer">−</button>`, plus = `<button type="button" data-elo="50" aria-label="Gegner stärker">+</button>`;
+const bump = d => { S.cfg.elo = Math.max(200, Math.min(2400, S.cfg.elo + d)); saveCfg(); };
 const running = () => S.cur && !S.cur.none && S.cur.moves?.length;
-const gameRow = g => `<button class="game" data-g="${esc(g.id)}"><span class="res ${g.res === 1 ? 'w' : g.res ? 'd' : 'l'}">${g.res === 1 ? '+' : g.res ? '=' : '−'}</span><p>${esc(g.op || 'Freies Spiel')}<br><small>Coach ${g.elo} · ${g.mode === 'rated' ? 'Gewertet' : 'Lernpartie'}<br>${dt(g.ts)}</small></p><span class="r">${pct(g.acc?.u)}<br><small>Genauigkeit</small></span></button>`;
+const KIND = { rapid: 'Rapid', blitz: 'Blitz', bullet: 'Bullet', daily: 'Tagespartie' };
+const gameRow = g => `<button class="game" data-g="${esc(g.id)}"><span class="res ${g.res === 1 ? 'w' : g.res ? 'd' : 'l'}">${g.res === 1 ? '+' : g.res ? '=' : '−'}</span><p>${esc(g.op || 'Freies Spiel')}<br><small>${g.opp ? `${esc(g.opp)} (${g.elo}) · chess.com ${KIND[g.kind] || ''}` : `Coach ${g.elo} · ${g.mode === 'rated' ? 'Gewertet' : 'Lernpartie'}`}<br>${dt(g.ts)}</small></p><span class="r">${g.raw ? '<small>Noch nicht<br>analysiert</small>' : `${pct(g.acc?.u)}<br><small>Genauigkeit</small>`}</span></button>`;
+const allGames = () => [...S.games, ...S.raw.filter(r => !S.games.some(g => g.id === r.id))].sort((a, b) => a.ts - b.ts);
 function setup(el) {
-  const me = rating(), goal = (Math.floor(me / 200) + 1) * 200, p = Math.max(4, (me - goal + 400) / 4), run = running(), l = S.games.slice(-3).reverse(), f = analyse(S.games).focus[0];
+  const me = rating(), goal = (Math.floor(me / 200) + 1) * 200, p = Math.max(4, (me - goal + 400) / 4), run = running(), l = allGames().slice(-3).reverse(), f = analyse(S.games).focus[0];
   el.innerHTML = `<div class="pad stack home"><div class="hh"><h1>Spielen</h1><div class="hmark" aria-hidden="true">${LOGO}</div></div>
   <section class="arc"><svg viewBox="0 0 240 136" role="img" aria-label="Dein Rating ${me}, nächstes Ziel ${goal}"><path class="t" d="M18 122a102 102 0 0 1 204 0"/><path class="f" pathLength="100" style="stroke-dasharray:${p} 200" d="M18 122a102 102 0 0 1 204 0"/><text class="n" x="120" y="98">${me}</text><text class="z" x="120" y="124">Ziel ${goal}</text></svg>
+  <div class="lvl">${step}<p>Stärke des Bots<b id="homeElo" aria-live="polite">${S.cfg.elo}</b></p>${plus}</div>
   ${run ? `<button class="btn go big" data-a="resume">Partie fortsetzen</button><button class="btn big" data-a="new">Neue Partie</button>` : '<button class="btn go big" data-a="new">Neue Partie</button>'}</section>
   <div class="tiles"><button data-go="train" class="hi">${ic('puzzle')}<b>Aufgaben</b><span>auf deinem Niveau</span></button><button data-go="err">${ic('stat')}<b>Fehler</b><span>${f ? MOT[f.mot][0] : 'was am meisten kostet'}</span></button></div>
   ${l.length ? `<div><div class="lab"><h2>Letzte Partien</h2><button class="all" data-go="games">Alle</button></div><div class="list">${l.map(gameRow).join('')}</div></div>` : ''}</div>`;
@@ -387,7 +380,7 @@ function setup(el) {
 function newSheet() { // Einstellungen für die neue Partie
   const c = S.cfg, me = rating();
   modal(`<div id="ng" class="stack"><h2>Neue Partie</h2>
-  <div><div class="lab">Gegner <small>Du: ${me}</small></div><div class="elo"><output id="eloOut"></output><p id="eloTxt"></p></div><input type="range" id="elo" min="200" max="2400" step="50" value="${c.elo}" aria-label="Rating des Gegners"><div class="chips">${[['Leichter', -150], ['Gleich stark', 0], ['Fordernd', 150]].map(([t, d]) => `<button data-e="${Math.max(200, Math.min(2400, Math.round((me + d) / 50) * 50))}">${t}</button>`).join('')}</div></div>
+  <div><div class="lab">Stärke des Bots <small>Du: ${me}</small></div><div class="lvl">${step}<output id="eloOut"></output>${plus}</div><p id="eloTxt" class="note"></p><input type="range" id="elo" min="200" max="2400" step="50" value="${c.elo}" aria-label="Rating des Gegners"><div class="chips">${[['Leichter', -150], ['Gleich stark', 0], ['Fordernd', 150]].map(([t, d]) => `<button data-e="${Math.max(200, Math.min(2400, Math.round((me + d) / 50) * 50))}">${t}</button>`).join('')}</div></div>
   <div><div class="seg">${[['learn', 'Lernpartie'], ['rated', 'Gewertet']].map(([k, t]) => `<button data-k="mode" data-v="${k}">${t}</button>`).join('')}</div><p class="note" id="modeTxt"></p></div>
   <div class="seg">${[['w', pimg('wK') + 'Weiß'], ['r', 'Zufall'], ['b', pimg('bK') + 'Schwarz']].map(([k, t]) => `<button data-k="side" data-v="${k}">${t}</button>`).join('')}</div>
   <div class="chips">${TCS.map(t => `<button data-tc="${t[0]}" data-inc="${t[1]}">${t[2]}</button>`).join('')}</div>
@@ -397,10 +390,10 @@ function newSheet() { // Einstellungen für die neue Partie
     $('modeTxt').textContent = c.mode === 'learn' ? 'Mit Tipps, Zurücknehmen und Coach nach jedem Zug. Zählt nicht fürs Rating.' : 'Ohne Tipps und Zurücknehmen. Dein Rating ändert sich nach der Partie.';
     el.querySelectorAll('[data-e],[data-k],[data-tc]').forEach(b => { const d = b.dataset, on = d.e ? +d.e === c.elo : d.k ? c[d.k] === d.v : +d.tc === c.tc; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
   }; show();
-  r.oninput = () => { c.elo = +r.value; show(); }; r.onchange = saveCfg;
+  r.oninput = () => { c.elo = +r.value; show(); }; r.onchange = () => { saveCfg(); const h = $('homeElo'); if (h) h.textContent = c.elo; };
   el.onclick = e => {
     e.stopPropagation(); const d = e.target.closest('button')?.dataset; if (!d) return;
-    if (d.e) c.elo = +d.e; if (d.k) c[d.k] = d.v; if (d.tc) { c.tc = +d.tc; c.inc = +d.inc; } if (d.a) { $('modal').hidden = true; return begin(); } saveCfg(); show();
+    if (d.elo) c.elo = Math.max(200, Math.min(2400, c.elo + +d.elo)); if (d.e) c.elo = +d.e; if (d.k) c[d.k] = d.v; if (d.tc) { c.tc = +d.tc; c.inc = +d.inc; } if (d.a) { $('modal').hidden = true; return begin(); } saveCfg(); show(); const h = $('homeElo'); if (h) h.textContent = c.elo;
   };
 }
 function begin() {
@@ -410,7 +403,8 @@ function begin() {
 $('side').onclick = e => {
   const b = e.target.closest('button'); if (e.target.closest('#graph')) { const s = $('graph'), r = s.getBoundingClientRect(); return jump(Math.round((e.clientX - r.left) / r.width * G.moves.length)); } if (!b) return; const d = b.dataset;
   if (d.n) { return jump(+d.n); } if (d.t) { if (d.t === 'x') sideOpen = false; else tab = d.t; return renderSide(); }
-  if (d.g) return openReview(JSON.parse(JSON.stringify(S.games.find(g => g.id === d.g))));
+  if (d.elo) { bump(+d.elo); $('homeElo').textContent = S.cfg.elo; return; }
+  if (d.g) return openGame(d.g);
   if (d.go) { route(d.go === 'err' ? 'me' : d.go); if (d.go === 'err') $('page').querySelector('#fehler')?.scrollIntoView(); return; }
   if (d.a === 'resume') return resume(JSON.parse(JSON.stringify(S.cur)));
   if (d.a === 'new') newSheet();
@@ -492,38 +486,78 @@ function pasteDump() {
   };
 }
 const dt = ts => new Date(ts).toLocaleDateString('de-DE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+let src = '';
 function games() {
-  const l = [...S.games].reverse(); $('page').innerHTML = `<div class="wrap"><h1>Partien</h1>${l.length ? `<div class="list">${l.map(gameRow).join('')}</div>` : `<div class="card stack"><p>Noch keine Partie gespielt. Jede beendete Partie landet hier mit kompletter Analyse.</p><button class="btn go" data-a="play">Erste Partie spielen</button></div>`}</div>`;
+  const all = allGames().reverse(), mix = all.some(g => g.opp) && all.some(g => !g.opp), l = !mix || !src ? all : all.filter(g => (src === 'cc') === !!g.opp); $('page').innerHTML = `<div class="wrap"><h1>Partien</h1>${mix ? `<div class="seg">${[['', 'Alle'], ['bot', 'Gegen Bot'], ['cc', 'chess.com']].map(([k, t]) => `<button data-src="${k}" class="${src === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}${l.length ? `<div class="list">${l.map(gameRow).join('')}</div>` : `<div class="card stack"><p>Noch keine Partie gespielt. Jede beendete Partie landet hier mit kompletter Analyse.</p><button class="btn go" data-a="play">Erste Partie spielen</button></div>`}</div>`;
 }
 function me() {
   const c = S.cfg, h = ratings(), g = S.games, w = g.filter(x => x.res === 1).length, ac = g.slice(-10).map(x => x.acc?.u).filter(x => x != null), sw = (k, t, s) => `<div class="row"><p>${t}<small>${s}</small></p><button class="sw" role="switch" aria-checked="${!!c[k]}" aria-label="${t}" data-sw="${k}"></button></div>`;
   $('page').innerHTML = `<div class="wrap"><h1>Profil</h1><div class="card hero"><span class="note">Dein Rating hier</span><b>${h.at(-1).r}</b>${h.length > 1 ? '<svg id="rg" style="width:100%;height:120px;margin-top:8px" aria-label="Ratingverlauf"></svg>' : '<p class="note">Der Verlauf startet mit deiner ersten gewerteten Partie.</p>'}</div>
   <div class="stats"><div><b>${g.length}</b><span>Partien</span></div><div><b>${g.length ? Math.round(w / g.length * 100) + ' %' : '–'}</b><span>gewonnen</span></div><div><b>${ac.length ? pct(ac.reduce((a, b) => a + b, 0) / ac.length) : '–'}</b><span>Ø Genauigkeit, letzte 10</span></div></div>
+  <div id="ccBox">${ccCard()}</div>
   <div id="fehler" class="stack">${errors()}</div>
   <div class="card"><h2>Lernen</h2>${sw('pause', 'Bei Fehlern anhalten', 'In Lernpartien darfst du es direkt neu versuchen')}${sw('bar', 'Bewertungsbalken', 'Zeigt live, wer vorne liegt')}</div>
   ${Cloud.card()}
   <div class="card stack"><h2>Spielstand</h2><p class="note">Aus der alten App übernehmen oder als Text sichern.</p><div class="row" style="justify-content:flex-start;flex-wrap:wrap"><button class="btn" data-dump="in">Einfügen</button><button class="btn" data-dump="out">Kopieren</button></div></div>
   <div class="card stack"><h2>Figuren</h2>${setsHtml()}</div>
-  <div class="card"><h2>Brett und Ton</h2>${sw('sound', 'Töne', 'Beim Ziehen und Schlagen')}<div class="lab" style="margin-top:12px">Brettfarbe</div><div class="seg">${[['arc', 'Nachtblau'], ['holz', 'Holz'], ['grau', 'Grau']].map(([k, t]) => `<button data-k="board" data-v="${k}" class="${c.board === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
-  <div class="card"><h2>Startrating</h2><p class="note" style="margin:6px 0 10px">Trag dein echtes Rating ein. Daraus und aus deinen gewerteten Partien ergibt sich dein Rating hier.</p><div class="row" style="justify-content:flex-start"><button class="btn" data-st="-50" aria-label="Minus 50">−50</button><b style="font-size:26px;min-width:76px;text-align:center">${c.start}</b><button class="btn" data-st="50" aria-label="Plus 50">+50</button></div></div>
+  <div class="card"><h2 style="margin-bottom:12px">Brettfarbe</h2><div class="seg">${[['arc', 'Nachtblau'], ['holz', 'Holz'], ['grau', 'Grau']].map(([k, t]) => `<button data-k="board" data-v="${k}" class="${c.board === k ? 'on' : ''}">${t}</button>`).join('')}</div></div>
+  <div class="card"><h2>Startrating</h2><p class="note" style="margin:6px 0 10px">Trag dein echtes Rating ein. Daraus und aus deinen gewerteten Partien ergibt sich dein Rating hier.</p><div class="row" style="justify-content:flex-start"><button class="btn" data-st="-50" aria-label="Minus 50">−50</button><b style="font-size:26px;min-width:76px;text-align:center">${c.start}</b><button class="btn" data-st="50" aria-label="Plus 50">+50</button>${S.cc?.r?.rapid && S.cc.r.rapid !== c.start ? `<button class="btn" data-cc="start">chess.com: ${S.cc.r.rapid}</button>` : ''}</div></div>
   <p class="note">Die Gegnerstärken sind Näherungswerte, kein offizielles Rating. Berechnungen: <a href="https://github.com/niklasf/stockfish.js">Stockfish.js</a> (GPL v3), Aufgaben und Eröffnungen: <a href="https://database.lichess.org">Lichess</a> (CC0), Regeln: <a href="https://github.com/jhlywa/chess.js">chess.js</a>, Figuren (teils umgefärbt): Staunton und Holz nach Maurizio Monge (MIT), Arc und Modern nach Maxime Chupin (GPL v3), Klassisch von Colin M.L. Burnett (GPL v2+), Buchdruck von Armando Hernandez Marroquin (GPL v2+), Rund von RhosGFX (CC0).</p></div>`; drawRating();
 }
 function drawRating() { const s = $('rg'); if (!s) return; const h = ratings(), w = s.clientWidth, H = 120, a = Math.min(...h.map(x => x.r)) - 15, b = Math.max(...h.map(x => x.r)) + 15, X = i => 6 + i / (h.length - 1) * (w - 60), Y = r => H - 8 - (r - a) / (b - a) * (H - 16); s.setAttribute('viewBox', `0 0 ${w} ${H}`); s.innerHTML = `<polyline points="${h.map((x, i) => X(i) + ',' + Y(x.r)).join(' ')}" fill="none" stroke="#1e7bff" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(h.length - 1)}" cy="${Y(h.at(-1).r)}" r="5" fill="#f3f4f6"/><text x="${X(h.length - 1) + 10}" y="${Y(h.at(-1).r) + 5}" fill="#f3f4f6" font-size="15" font-weight="700">${h.at(-1).r}</text>`; }
 $('page').onclick = e => {
   if (Cloud.click(e)) return; const dd = e.target.closest('[data-dump]')?.dataset.dump; if (dd) return dd === 'in' ? pasteDump() : copyDump();
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.a === 'own') startDrill('own'); if (d.a === 'tac') startDrill('tac'); if (d.a === 'play') route('play'); if (d.g) { openReview(JSON.parse(JSON.stringify(S.games.find(g => g.id === d.g)))); if (d.ply) jump(+d.ply); return; }
+  if (d.a === 'own') startDrill('own'); if (d.a === 'tac') startDrill('tac'); if (d.a === 'play') route('play'); if (d.g) return openGame(d.g, +d.ply); if (d.src != null) { src = d.src; return games(); }
+  if (d.cc) return ccClick(d.cc);
   if (d.th) return startDrill('tac', null, d.th.split(' '));
   if (d.sw) { S.cfg[d.sw] = !S.cfg[d.sw]; saveCfg(); b.setAttribute('aria-checked', S.cfg[d.sw]); } if (d.k) { S.cfg[d.k] = d.v; saveCfg(); b.parentNode.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); document.body.dataset.board = S.cfg.board; }
   if (d.st) { S.cfg.start = Math.max(100, Math.min(2400, S.cfg.start + +d.st)); saveCfg(); const y = scrollY; me(); scrollTo(0, y); $('page').querySelector(`[data-st="${d.st}"]`)?.focus(); }
 };
 
+/* ---------- chess.com ---------- */
+let ccBusy = false, ccMsg = '', ccAt = 0, job = null, want = null, auto = 5; const queue = [];
+const ccCard = () => {
+  const c = S.cc; if (!c?.u) return `<div class="card stack"><h2>chess.com verbinden</h2><p class="note">Deine Partien von dort landen hier mit Analyse und zählen in deiner Fehlerstatistik. Kein Passwort nötig.</p><form id="ccForm" class="ccf"><input id="ccIn" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="go" placeholder="Profil-Link oder Benutzername" aria-label="chess.com Profil-Link oder Benutzername"><button class="btn go" ${ccBusy ? 'disabled' : ''}>${ccBusy ? 'Lädt' : 'Verbinden'}</button></form>${ccMsg ? `<p class="bad" role="alert">${esc(ccMsg)}</p>` : ''}</div>`;
+  const left = S.raw.length, n = S.games.filter(g => g.opp).length;
+  return `<div class="card stack"><div><h2>chess.com</h2><p class="note">${esc(c.u)}</p></div>${Object.keys(c.r || {}).length ? `<div class="ccr">${Object.entries(c.r).map(([k, v]) => `<div><b>${v}</b><span>${KIND[k]}</span></div>`).join('')}</div>` : ''}<p class="note">${ccMsg ? esc(ccMsg) : `${n} ${n === 1 ? 'Partie' : 'Partien'} analysiert${left ? `, ${left} offen` : ''}. Stand: ${dt(c.at)}`}</p><div class="row" style="justify-content:flex-start"><button class="btn go" data-cc="sync" ${ccBusy ? 'disabled' : ''}>${ccBusy ? 'Lädt' : 'Aktualisieren'}</button><button class="btn" data-cc="off">Trennen</button></div></div>`;
+};
+const ccDraw = () => { const b = $('ccBox'); if (b && page === 'me' && !b.contains(document.activeElement?.matches('input') ? document.activeElement : null)) b.innerHTML = ccCard(); };
+const redraw = () => { if (phase !== 'setup') return; if (page === 'play') renderSide(); else if (page === 'games') { const y = scrollY; games(); scrollTo(0, y); } else ccDraw(); };
+async function ccSync(name, manual) {
+  const u = name || S.cc?.u; if (!u || ccBusy || (!manual && Date.now() - ccAt < 3e5)) return; ccBusy = true; ccMsg = ''; ccAt = Date.now(); if (manual) { document.activeElement?.blur(); ccDraw(); }
+  try {
+    const x = await CC.load(u, id => S.games.some(g => g.id === id) || S.raw.some(g => g.id === id)); if (!name && S.cc?.u !== u) return;
+    saveCC({ u, r: x.r, at: Date.now() }); saveRaw([...S.raw, ...x.games].filter(r => !S.games.some(g => g.id === r.id)).sort((a, b) => b.ts - a.ts).slice(0, 40)); auto = Math.max(auto, name ? 5 : 3);
+    if (manual) toast(x.games.length ? `${x.games.length} neue ${x.games.length === 1 ? 'Partie' : 'Partien'} von chess.com` : 'Keine neuen Partien'); else if (x.games.length) toast(`${x.games.length} neue ${x.games.length === 1 ? 'Partie' : 'Partien'} von chess.com`);
+  } catch (e) { if (manual || !S.cc?.u) ccMsg = e.message; } finally { ccBusy = false; redraw(); work(); }
+}
+function ccClick(k) {
+  if (k === 'sync') ccSync(null, true); if (k === 'start') { S.cfg.start = S.cc.r.rapid; saveCfg(); const y = scrollY; me(); scrollTo(0, y); }
+  if (k === 'off') modal('<h2>chess.com trennen?</h2><p class="note">Bereits analysierte Partien bleiben erhalten.</p><button class="btn go" data-a="n">Verbunden bleiben</button><button class="btn" data-a="y">Trennen</button>', a => { if (a === 'y') { saveCC({ u: '', at: Date.now() }); saveRaw([]); ccMsg = ''; ccDraw(); } });
+}
+$('page').addEventListener('submit', e => { if (e.target.id !== 'ccForm') return; e.preventDefault(); const t = $('ccIn').value, u = CC.userOf(t); if (u) return ccSync(u, true); $('ccIn').blur(); ccMsg = t.trim() ? 'In diesem Link steht kein Benutzername. Gib einfach deinen chess.com-Namen ein.' : 'Gib deinen Link oder Namen ein.'; ccDraw(); });
+// Auswertung im Hintergrund mit der zweiten Engine: angetippte Partie zuerst, sonst die neuesten. Pausiert, solange du spielst.
+async function work() {
+  if (job) return; const id = want && S.raw.some(g => g.id === want) ? want : auto > 0 ? [...S.raw].sort((a, b) => b.ts - a.ts)[0]?.id : null, g = S.raw.find(x => x.id === id); if (!g) return; job = id; if (id !== want) auto--;
+  await livReady; let ok = false;
+  try {
+    const r = await CC.study(g, liv, async () => { while (phase === 'play') await sleep(500); if (want && want !== id) throw 0; if (!S.raw.some(x => x.id === id)) throw 0; }, p => { const b = $('anBar'); if (b && want === id) b.style.width = p * 100 + '%'; });
+    saveGame(r); saveRaw(S.raw.filter(x => x.id !== id)); ok = true;
+  } catch (e) { if (e) { console.warn('Analyse', e); saveRaw(S.raw.filter(x => x.id !== id)); if (want === id) { want = null; $('modal').hidden = true; toast('Diese Partie lässt sich nicht auswerten'); } } else auto++; }
+  job = null; if (ok && want === id) { want = null; $('modal').hidden = true; openGame(id); } else if (ok) redraw(); work();
+}
+function openGame(id, ply) {
+  const g = S.games.find(x => x.id === id); if (g) { openReview(JSON.parse(JSON.stringify(g))); if (ply) jump(ply); return; }
+  if (!S.raw.some(x => x.id === id)) return; want = id; modal('<h2>Partie wird analysiert</h2><div class="prog" role="progressbar" aria-label="Fortschritt"><i id="anBar"></i></div><p class="note">Jeder Zug wird einzeln bewertet. Das dauert meist unter einer Minute.</p><button class="btn" data-a="x">Abbrechen</button>', () => { want = null; }); work();
+}
+
 /* ---------- Start ---------- */
 document.querySelector('.fs').classList.toggle('can', canFs());
 route('play');
-const sync = () => connect(() => { applySet(); document.body.dataset.board = S.cfg.board; if (phase === 'setup') route(page); });
+const sync = () => connect(() => { applySet(); document.body.dataset.board = S.cfg.board; if (phase === 'setup') route(page); }).then(() => ccSync());
 Cloud.init({ modal, toast, onLogin: () => sync(), refresh: () => { if (page === 'me' && phase === 'setup') me(); } });
 sync();
 // Beim Zurückkehren (z. B. nach dem Spielen am anderen Gerät) neu abgleichen
-let seen = Date.now(); document.addEventListener('visibilitychange', () => { if (!document.hidden && phase === 'setup' && Date.now() - seen > 30000) { seen = Date.now(); sync(); } });
+let seen = Date.now(); document.addEventListener('visibilitychange', () => { if (!document.hidden && phase === 'setup' && Date.now() - seen > 30000) { seen = Date.now(); sync(); } if (!document.hidden) ccSync(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
