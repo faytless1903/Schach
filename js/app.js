@@ -10,6 +10,7 @@ import { SET_NAMES } from './pieces.js';
 import * as Cloud from './cloud.js';
 import { THEMES, mainTheme, pick } from './taktik.js';
 import { analyse, MOT } from './stats.js';
+import { fazit } from './fazit.js';
 import { LOGO, settled } from './intro.js';
 
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -219,7 +220,7 @@ const arrow = (pv, n, c = '#1fa874') => { const m = pv && playLine(fenAt(n), pv,
 function openReview(g) { if (phase === 'play') { back = 'play'; backY = 0; } tok++; liv?.stop(); clearInterval(clk); G = g; G.chat ||= []; C = replay(G); phase = 'review'; tab = 'moves'; sideOpen = false; deco = {}; view = 0; route('play', true); board.setFlip(G.color === 'b'); renderAll(); jump(0); if (G.moves.some(m => m.by === 'b' && !m.cls)) gradeBot(); }
 function jump(n) {
   view = Math.max(0, Math.min(G.moves.length, n)); deco = {}; if (phase === 'review') { const m = G.moves[view - 1], bad = m && (BAD.has(m.cls) || m.cls === 'inaccuracy'), ans = m?.by === 'b' && BAD.has(m.cls) && G.moves[view]?.best, am = ans && playLine(m.fen, ans, 1)[0], hit = am && G.moves[view].uci === ans[0];
-    if (!m) say(`${G.op || 'Partie'}: Geh Zug für Zug durch. Mit dem Stern siehst du jeweils den besten Zug.`);
+    if (!m) say(`${G.op || 'Partie'}: Geh Zug für Zug durch. Mit dem Stern siehst du jeweils den besten Zug.`, null, G.mode === 'cc' ? [['Woran lag es?', why]] : []);
     else if (m.by === 'b') say(`${G.opp ? 'Dein Gegner spielt' : 'Ich spiele'} ${de(m.san)}${m.san.includes('#') ? ' und setzt matt'.replace('setzt', G.opp ? 'setzt' : 'setze') : ''}.${m.san.includes('#') ? '' : ' ' + (m.note || '').replace(/^Ich spiele [^.]*\./, '').trim()}${am ? ` ${hit ? `Das hast du mit ${de(am.san)} richtig bestraft.` : `Bestrafen konntest du das mit ${de(am.san)}.${sent(reason(m.fen, ans))}`}` : m.sol ? ' ' + m.sol : ''}`, m);
     else say((bad && m.sol ? m.sol + ' ' : '') + (m.note || '') + (bad && m.mot && !/Prüfe zuerst/.test(m.note || '') ? ' ' + merke(m.mot) : ''), m, bad ? [['Ab hier spielen', () => fromHere(view - 1)]] : []);
     if (am) deco = { arrows: arrow(ans, view) }; else if (m?.best && bad && m.best[0] !== m.uci) deco = { arrows: arrow(m.best, view - 1), before: true };
@@ -229,6 +230,14 @@ function fromHere(n) {
   const go = () => playFrom(n); if (running() > 1) return modal(`<h2>Pausierte Partie verwerfen?</h2><p class="note">${S.cur.mode === 'rated' ? 'Sie ist gewertet und zählt dann als aufgegeben.' : 'Du hast noch eine Partie offen. Sie geht verloren, wenn du ab hier spielst.'}</p><button class="btn go" data-a="y">Ab hier spielen</button><button class="btn" data-a="n">Abbrechen</button>`, a => { if (a === 'y') { dropCur(); go(); } }); go();
 }
 function playFrom(n) { newGame({ fen: fenAt(n), side: G.color, elo: Math.max(200, Math.min(2400, G.elo)), mode: 'learn', tc: 0 }); }
+// chess.com-Partien: kurz lesen, woran es lag
+function why() {
+  const f = fazit(G), z = v => (Math.abs(v) >= 9000 ? (v > 0 ? 'Matt für dich' : 'Matt gegen dich') : sgn(v));
+  modal(`<h2>${f.title}</h2><p class="note">${esc(G.why)} nach ${Math.ceil(G.moves.length / 2)} Zügen gegen ${esc(G.opp)} (${G.elo})</p>${f.lead.length ? `<p class="fzt">${f.lead.map(esc).join(' ')}</p>` : ''}
+  ${f.ply ? `<div class="fz"><div class="lt"><div class="mb" role="img" aria-label="Stellung vor dem Zug, Pfeil zeigt den besseren Zug">${mini(f.fen, G.color === 'b', f.uci, f.best)}</div><div><span class="kick">${f.kick}</span><h2>Zug ${f.no}: ${f.san}</h2><p class="note">von ${z(f.from)}<br>auf ${z(f.to)}</p></div></div><p>${esc(f.note)}</p></div>` : ''}
+  ${f.text.length ? `<p class="fzt">${f.text.map(esc).join(' ')}</p>` : ''}${f.tip ? `<p class="fzt"><b>Merke:</b> ${esc(f.tip)}</p>` : ''}
+  ${f.ply ? '<button class="btn go" data-a="at">Zu diesem Zug</button>' : ''}<button class="btn${f.ply ? '' : ' go'}" data-a="x">Von Anfang an ansehen</button>`, a => { if (a === 'at') jump(f.ply); });
+}
 function nextSlip() { // springt der Reihe nach durch die eigenen Fehler; Ungenauigkeiten nur, wenn es keine echten Fehler gibt
   const find = ok => G.moves.map((m, i) => (m.by === 'u' && ok(m.cls) ? i + 1 : 0)).filter(Boolean); let l = find(c => BAD.has(c)), w = 'Fehler'; if (!l.length) { l = find(c => c === 'inaccuracy'); w = 'Ungenauigkeit'; }
   if (!l.length) return toast('Keine Fehler in dieser Partie'); const n = l.findIndex(x => x > view), k = Math.max(0, n), at = view; jump(l[k]);
@@ -574,7 +583,7 @@ async function work() {
 let back = 'play', backY = 0; // wohin „Fertig“ nach der Analyse führt
 function openGame(id, ply) {
   if (phase === 'setup') { back = page; backY = scrollY; }
-  const g = S.games.find(x => x.id === id); if (g) { openReview(JSON.parse(JSON.stringify(g))); if (ply) jump(ply); return; }
+  const g = S.games.find(x => x.id === id); if (g) { openReview(JSON.parse(JSON.stringify(g))); if (ply) jump(ply); else if (g.mode === 'cc') why(); return; }
   if (!S.raw.some(x => x.id === id)) return; want = id; modal('<h2>Partie wird analysiert</h2><div class="prog" role="progressbar" aria-label="Fortschritt"><i id="anBar"></i></div><p class="note">Jeder Zug wird einzeln bewertet. Das dauert meist unter einer Minute.</p><button class="btn" data-a="x">Abbrechen</button>', () => { want = null; }); work();
 }
 
