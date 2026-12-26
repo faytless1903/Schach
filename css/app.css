@@ -302,3 +302,7 @@ a{color:var(--ink)}
 /* Woran lag es? */
 .fz{background:var(--up);border-radius:var(--r);padding:12px;display:grid;gap:12px;text-align:left}.fz .lt{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:14px}.fz .lt h2{font-size:21px}.fz p,.fzt{margin:0;font-size:15.5px;line-height:1.42}.fz .note{font-size:15px}.fzt{text-align:left;padding:0 4px}
 @media(max-width:899px) and (orientation:landscape){.fz .lt{grid-template-columns:150px 1fr}}
+/* Genauigkeit neben dem Namen, Zugarten antippbar */
+.clk.gen{display:flex;align-items:baseline;gap:7px}.clk.gen small{font-size:13px;font-weight:500;color:var(--mute)}
+.ct{row-gap:0;padding:8px 16px}.ct button{min-height:40px;font-size:15px;font-weight:700;text-align:center}.ct .nm{text-align:left;font-weight:500;color:var(--ink)}.ct button:disabled{opacity:.4}.ct button:not(:disabled){cursor:pointer}@media(hover:hover){.ct .nm:not(:disabled):hover{text-decoration:underline}}
+.clk.gen{flex:none;white-space:nowrap}.pbar>div:has(>.nm){min-width:0}.pbar .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

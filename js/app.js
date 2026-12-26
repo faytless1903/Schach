@@ -189,8 +189,9 @@ function sayText(t, node) {
 }
 function say(t, node, acts = []) {
   sayN++; sayText(t, node);
-  sayAct = acts; $('sayActs').innerHTML = acts.map((a, i) => `<button data-i="${i}" class="${a[2] ? 'go' : ''}">${esc(a[0])}</button>`).join(''); openSay(false); requestAnimationFrame(fitSay);
+  sayAct = [...acts]; drawActs(); openSay(false); requestAnimationFrame(fitSay);
 }
+const drawActs = () => { $('sayActs').innerHTML = sayAct.map((a, i) => `<button data-i="${i}" class="${a[2] ? 'go' : ''}">${esc(a[0])}</button>`).join(''); };
 // Passt der Text nicht in die Karte, klappt „Mehr“ sie über dem Brett auf
 const coach = $('coach'), more = $('more');
 const fitSay = () => { if (coach.classList.contains('open')) return; const b = $('say').parentNode; more.hidden = !(b.clientHeight && b.scrollHeight > b.clientHeight + 4 && $('say').getBoundingClientRect().bottom > b.getBoundingClientRect().bottom + 2); };
@@ -230,10 +231,15 @@ function fromHere(n) {
   const go = () => playFrom(n); if (running() > 1) return modal(`<h2>Pausierte Partie verwerfen?</h2><p class="note">${S.cur.mode === 'rated' ? 'Sie ist gewertet und zählt dann als aufgegeben.' : 'Du hast noch eine Partie offen. Sie geht verloren, wenn du ab hier spielst.'}</p><button class="btn go" data-a="y">Ab hier spielen</button><button class="btn" data-a="n">Abbrechen</button>`, a => { if (a === 'y') { dropCur(); go(); } }); go();
 }
 function playFrom(n) { newGame({ fen: fenAt(n), side: G.color, elo: Math.max(200, Math.min(2400, G.elo)), mode: 'learn', tc: 0 }); }
+// Aus der Übersicht zu genau diesen Zügen: erst der nächste, dann mit „Nächste“ reihum
+function jumpCls(k, by) {
+  const l = G.moves.map((m, i) => (m.cls === k && m.by === by ? i + 1 : 0)).filter(Boolean); if (!l.length) return; const n = Math.max(0, l.findIndex(x => x > view)); follow = true; jump(l[n]);
+  if (l.length < 2) return; const w = (n + 1) % l.length; sayAct.push([`Nächster: ${w + 1} von ${l.length}`, () => jumpCls(k, by)]); drawActs();
+}
 // chess.com-Partien: kurz lesen, woran es lag
 function why() {
   const f = fazit(G), z = v => (Math.abs(v) >= 9000 ? (v > 0 ? 'Matt für dich' : 'Matt gegen dich') : sgn(v));
-  modal(`<h2>${f.title}</h2><p class="note">${esc(G.why)} nach ${Math.ceil(G.moves.length / 2)} Zügen gegen ${esc(G.opp)} (${G.elo})</p>${f.lead.length ? `<p class="fzt">${f.lead.map(esc).join(' ')}</p>` : ''}
+  modal(`<h2>${f.title}</h2><p class="note">${esc(G.why)} nach ${Math.ceil(G.moves.length / 2)} Zügen gegen ${esc(G.opp)} (${G.elo})<br>Genauigkeit: du ${pct(G.acc?.u)}, Gegner ${pct(G.acc?.b)}</p>${f.lead.length ? `<p class="fzt">${f.lead.map(esc).join(' ')}</p>` : ''}
   ${f.ply ? `<div class="fz"><div class="lt"><div class="mb" role="img" aria-label="Stellung vor dem Zug, Pfeil zeigt den besseren Zug">${mini(f.fen, G.color === 'b', f.uci, f.best)}</div><div><span class="kick">${f.kick}</span><h2>Zug ${f.no}: ${f.san}</h2><p class="note">von ${z(f.from)}<br>auf ${z(f.to)}</p></div></div><p>${esc(f.note)}</p></div>` : ''}
   ${f.text.length ? `<p class="fzt">${f.text.map(esc).join(' ')}</p>` : ''}${f.tip ? `<p class="fzt"><b>Merke:</b> ${esc(f.tip)}</p>` : ''}
   ${f.ply ? '<button class="btn go" data-a="at">Zu diesem Zug</button>' : ''}<button class="btn${f.ply ? '' : ' go'}" data-a="x">Von Anfang an ansehen</button>`, a => { if (a === 'at') jump(f.ply); });
@@ -331,7 +337,7 @@ function renderBars() {
     const mine = s === G.color, o = other(s); let d = 0, h = ''; const got = t => cnt[o === 'w' ? t.toUpperCase() : t] || 0, have = t => cnt[s === 'w' ? t.toUpperCase() : t] || 0;
     for (const t in full) { d += (have(t) - got(t)) * W[t]; for (let i = got(t); i < full[t]; i++) h += `<img${o === 'b' ? ' class="b"' : ''} src="${IMG[o + t.toUpperCase()]}" alt="">`; }
     if (G.fen0 !== START) h = ''; if (phase === 'drill') d = 0;
-    $(id).innerHTML = `<div class="ava${mine && s === 'b' ? ' b' : ''}">${pimg(mine ? s + 'K' : 'wN')}</div><div><div class="nm">${mine ? 'Du' : phase === 'drill' ? `Aufgabe ${D.i + 1} von ${D.set.length}` : esc(foe())} <small>${phase === 'drill' ? D.set[D.i].l ? mine ? 'Taktik ' + pr() + (D.diff ? ` <span class="${D.diff > 0 ? 'up' : 'dn'}">${D.diff > 0 ? '+' : '−'}${Math.abs(D.diff)}</span>` : '') : D.set[D.i].rating : '' : mine ? G.my || rating() : G.elo}</small></div><div class="cap">${h}${d > 0 ? `<u>+${d}</u>` : ''}</div></div>` + (G.clk && phase !== 'review' ? `<div class="clk" data-clk="${s}"></div>` : !mine && thinking && phase === 'play' ? '<div class="think dots">denkt nach</div>' : '');
+    $(id).innerHTML = `<div class="ava${mine && s === 'b' ? ' b' : ''}">${pimg(mine ? s + 'K' : 'wN')}</div><div><div class="nm">${mine ? 'Du' : phase === 'drill' ? `Aufgabe ${D.i + 1} von ${D.set.length}` : esc(foe())} <small>${phase === 'drill' ? D.set[D.i].l ? mine ? 'Taktik ' + pr() + (D.diff ? ` <span class="${D.diff > 0 ? 'up' : 'dn'}">${D.diff > 0 ? '+' : '−'}${Math.abs(D.diff)}</span>` : '') : D.set[D.i].rating : '' : mine ? G.my || rating() : G.elo}</small></div><div class="cap">${h}${d > 0 ? `<u>+${d}</u>` : ''}</div></div>` + (phase === 'review' ? (x => (x == null ? '' : `<div class="clk gen"><small>Genauigkeit</small>${pct(x)}</div>`))(G.acc?.[mine ? 'u' : 'b']) : G.clk ? `<div class="clk" data-clk="${s}"></div>` : !mine && thinking && phase === 'play' ? '<div class="think dots">denkt nach</div>' : '');
   }; bar('pTop', board.flip ? 'w' : 'b'); bar('pBot', board.flip ? 'b' : 'w'); if (G.clk && phase !== 'review') drawClk();
 }
 const mvBtn = (m, i) => { const c = m.cls && phase === 'review' && CLS[m.cls]; return `<button class="mv${view === i + 1 ? ' on' : ''}" data-n="${i + 1}">${esc(de(m.san))}${c && !['good', 'excellent', 'forced', 'book', 'best'].includes(m.cls) ? `<i style="color:${c[2]}">${c[1]}</i>` : ''}</button>`; };
@@ -360,8 +366,9 @@ function renderSide() {
     h += '<div class="pbody">'; if (phase === 'review') {
       h += `<div class="acc"><div><span>Deine Genauigkeit</span><b>${pct(G.acc?.u)}</b></div><div><span>${esc(foe())} (${G.elo})</span><b>${pct(G.acc?.b)}</b></div></div>`; }
     if (phase === 'review') h += '<svg class="graph" id="graph" aria-label="Bewertungsverlauf"></svg>';
+    if (phase === 'review') { const n = (k, by) => G.moves.filter(m => m.cls === k && m.by === by).length, z = (k, by, c, x) => `<button data-k="${k}" data-by="${by}" style="color:${c[2]}" aria-label="${c[0]}, ${by === 'u' ? 'du' : esc(foe())}: ${x}"${x ? '' : ' disabled'}>${x}</button>`;
+      h += `<div class="ct"><span></span><small>Du</small><span></span><small>${G.opp ? 'Gegner' : 'Coach'}</small>${Object.entries(CLS).filter(([k]) => k !== 'forced').map(([k, c]) => { const u = n(k, 'u'), o = n(k, 'b'), by = u ? 'u' : 'b'; return `<button class="nm" data-k="${k}" data-by="${by}"${u + o ? '' : ' disabled'}>${c[0]}</button>${z(k, 'u', c, u)}<i class="b" style="background:${c[2]};font-style:normal">${c[1]}</i>${z(k, 'b', c, o)}`; }).join('')}</div>`; }
     h += '<div class="moves" id="moves"></div>';
-    if (phase === 'review') { const n = (k, by) => G.moves.filter(m => m.cls === k && m.by === by).length; h += `<div class="ct"><span></span><small>Du</small><span></span><small>${G.opp ? 'Gegner' : 'Coach'}</small>${Object.entries(CLS).filter(([k]) => k !== 'forced').map(([k, c]) => `<span>${c[0]}</span><b style="color:${c[2]}">${n(k, 'u')}</b><i class="b" style="background:${c[2]};font-style:normal">${c[1]}</i><b style="color:${c[2]}">${n(k, 'b')}</b>`).join('')}</div>`; }
     h += '</div>'; }
   const old = el.querySelector('.pbody')?.scrollTop || 0; el.innerHTML = h; const pb = el.querySelector('.pbody'); if (pb && keepId === G.id) pb.scrollTop = old; keepId = G.id; renderMoves();
 }
@@ -431,6 +438,7 @@ function begin() {
 function dropCur() { if (S.cur?.mode !== 'rated') return; const g = { ...S.cur, over: true, hold: false, res: 0, white: S.cur.color === 'w' ? 0 : 1, why: 'Aufgegeben' }; g.acc = { u: accuracy(g.moves, 'u') }; saveGame(g); }
 $('side').onclick = e => {
   const b = e.target.closest('button'); if (e.target.closest('#graph')) { const s = $('graph'), r = s.getBoundingClientRect(); if (!wide.matches) { sideOpen = false; renderSide(); } return jump(Math.round((e.clientX - r.left) / r.width * G.moves.length)); } if (!b) return; const d = b.dataset;
+  if (d.k) { if (!wide.matches) sideOpen = false; jumpCls(d.k, d.by); return renderSide(); }
   if (d.n) { return jump(+d.n); } if (d.t) { if (d.t === 'x') sideOpen = false; else tab = d.t; return renderSide(); }
   if (d.g) return openGame(d.g);
   if (d.go) { return route(d.go); }
