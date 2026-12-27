@@ -13,12 +13,11 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;min-height:100vh;background:#7d0f24;color:#fff4e6;font:500 17px/1.45 Barlow,"Segoe UI",sans-serif}
 header{background:#560716;padding:clamp(28px,6vw,64px) max(5vw,16px)}
-header>*,main{max-width:1160px;margin-inline:auto}
+header>*{max-width:1160px;margin-inline:auto}
 h1,h2{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
 h1{font-size:clamp(52px,9vw,96px)}
 header p{margin-block:10px 0;font-size:19px;color:#f3c4bd}
-main{padding:clamp(24px,4vw,44px) 16px 48px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:22px}
-@media(min-width:1200px){main{padding-inline:0}}
+main{padding:clamp(24px,4vw,44px) max(5vw,16px,50vw - 580px) 48px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:22px}
 a{display:flex;flex-direction:column;background:#fff4e6;color:#2b050c;border-radius:18px;overflow:hidden;text-decoration:none;box-shadow:0 8px 0 #3b040e;transition:transform .15s}
 a:hover{transform:translateY(-4px)}
 a:focus-visible{outline:4px solid #ffb01f;outline-offset:4px}
