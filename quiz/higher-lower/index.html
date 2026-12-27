@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Higher or Lower</title>
+<meta name="claude:search" content="Partyspiel Higher or Lower für 1 bis 10 Personen, wie die Streamer-Spielshow mit Zahlenstrahl. Man zieht eine Karte links oder rechts neben die Startkarte in der Mitte, je nachdem ob sie niedriger oder höher liegt: Songs, Bauwerke, Länder, Filme, Tiere und eigene Kategorien. Dunkelrote Quizshow-Optik mit Karten, Leben und Punkten.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#7d0f24">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%237d0f24'/%3E%3Cpath d='M16 4l9 10H7z' fill='%23ffb01f'/%3E%3Cpath d='M16 28l9-10H7z' fill='%236fc3ff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#7d0f24;--deep:#560716;--line:#a93046;--ink:#fff4e6;--soft:#f3c4bd;--card:#fff4e6;--dark:#2b050c;--hi:#ffb01f;--lo:#6fc3ff;--ok:#7be08a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.45 Barlow,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:10px;min-height:46px;padding:8px 18px;font-weight:700;background:var(--deep);color:var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+.home-l{color:var(--soft);font-weight:600;align-self:flex-start}
+.main{background:var(--card);color:var(--dark)}
+.link{background:none;padding:8px 4px;text-decoration:underline;text-underline-offset:3px;font-weight:600}
+input,select,textarea{width:100%;min-height:46px;font-size:16px;padding:9px 13px;border-radius:10px;border:2px solid var(--line);background:var(--deep);color:var(--ink)}
+input::placeholder,textarea::placeholder{color:#cf8f8f}
+:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+.wrap{max-width:1240px;margin:auto;padding:18px clamp(16px,3vw,36px) 28px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.note{color:var(--soft);font-size:15px}
+.bad{color:#ffd76a;font-weight:600}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.home{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);min-height:100%}
+.demo{background:var(--deep);padding:clamp(24px,4vw,56px);display:flex;flex-direction:column;justify-content:center;gap:22px}
+.home h1{font-size:clamp(40px,6vw,68px)}
+.duel{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:560px}
+.duel>div{background:var(--card);color:var(--dark);border-radius:16px;padding:16px 14px 14px;text-align:center;display:flex;flex-direction:column;gap:4px;box-shadow:0 8px 0 #3b040e}
+.duel svg{height:170px;width:100%}
+.duel b{font-size:18px}.duel span{font:400 30px/1.1 Anton,Impact,sans-serif;min-height:33px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:560px}
+.lo{background:var(--lo)!important;color:#06263c!important}.hi{background:var(--hi)!important;color:#3a2300!important}
+.start{padding:clamp(24px,4vw,56px);display:flex;flex-direction:column;justify-content:center;gap:16px;max-width:560px}
+.start label{font-weight:700;display:grid;gap:6px}
+.join{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+#code{font:400 24px/1 Anton,Impact,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.or{border-top:2px solid var(--line);padding-top:16px;display:grid;gap:10px}
+.mob{display:none}
+@media(max-width:800px){.mob{display:block}.demo h1{display:none}.home{grid-template-columns:minmax(0,1fr)}.start{order:-1;max-width:none;justify-content:start}.duel svg{height:130px}}
+
+.bar{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.bar h1{font-size:26px;flex:1 1 auto}
+.lobby{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:clamp(20px,4vw,56px);align-items:start}
+.code{background:var(--card);color:var(--dark);border-radius:16px;padding:18px 20px;display:grid;gap:12px;box-shadow:0 8px 0 #3b040e}
+.code strong{font:400 clamp(52px,8vw,84px)/1 Anton,Impact,sans-serif;letter-spacing:.08em}
+.code button{background:var(--bg)}
+.lobby h2{font-size:24px;margin:26px 0 10px}.lobby section>h2:first-child{margin-top:0}
+.who{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.who li{display:flex;align-items:center;gap:12px;background:var(--deep);border-radius:12px;padding:8px 12px;font-weight:600}
+.who li button{margin-left:auto;min-height:44px}
+.av{width:42px;height:42px;flex:none}
+.cats{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.cats label{display:flex;gap:10px;align-items:center;background:var(--deep);border-radius:10px;padding:10px 12px;min-height:46px;font-weight:600;border:2px solid transparent}
+.cats label:has(:checked){border-color:var(--hi)}
+.cats input{width:20px;height:20px;min-height:0;accent-color:var(--hi);flex:none}
+.cats button{margin-left:auto;min-height:32px;padding:0 6px}
+.opts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:18px 0}
+.opts label{font-weight:600;font-size:15px;display:grid;gap:5px;align-content:end}
+@media(max-width:600px){.opts{grid-template-columns:1fr 1fr}}
+@media(max-width:800px){.lobby{grid-template-columns:minmax(0,1fr)}}
+dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);width:min(620px,calc(100vw - 24px));padding:22px;max-height:92vh;overflow:auto}
+dialog::backdrop{background:#1c0207c9}
+dialog form{display:grid;gap:13px}dialog h2{font-size:28px}dialog label{display:grid;gap:5px;font-weight:600}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+textarea{min-height:190px;resize:vertical}
+
+.q{font-size:clamp(28px,4vw,42px);flex:1 1 300px!important}
+.chip{background:var(--deep);border-radius:10px;padding:7px 13px;font-weight:700;font-size:15px}
+.board{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));background:var(--deep);border-radius:16px;padding:14px calc(50%/var(--n)) 16px;position:relative;min-height:262px}
+.slot{position:relative;border-top:4px solid var(--lo);padding-top:8px;text-align:center}
+.slot>i{font:400 20px/1 Anton,Impact,sans-serif;color:var(--lo);display:block;margin-bottom:8px}
+.slot.up{border-color:var(--hi)}.slot.up>i{color:var(--hi)}
+.slot.mid{border-color:var(--ink)}.slot.mid>i{color:var(--ink)}
+.kc{background:var(--card);color:var(--dark);border-radius:9px;padding:7px 6px;width:calc(200% - 8px);margin-left:calc(-50% + 4px);font-weight:700;font-size:14px;line-height:1.15;min-height:82px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;position:relative;hyphens:auto;overflow-wrap:anywhere}
+.slot:nth-child(even) .kc{margin-top:94px}
+.kc b{font:400 18px/1 Anton,Impact,sans-serif}
+.slot.mid .kc{outline:4px solid var(--ink);outline-offset:3px;z-index:2}
+.kc.miss{background:#e2b9b4}.kc.rest{background:#b9848a}
+.kc.new{animation:drop .5s cubic-bezier(.2,1.5,.5,1)}
+@keyframes drop{from{transform:translateY(60px) scale(.8);opacity:0}}
+.ends{display:flex;justify-content:space-between;font-weight:700;font-size:15px;margin:8px 2px 0}
+.ends span:first-child{color:var(--lo)}.ends span:last-child{color:var(--hi);text-align:right}
+.say{min-height:52px;display:flex;align-items:center;font-size:18px;font-weight:600;padding:8px 0}
+.say.good{color:var(--ok)}.say.wrong{color:#ffd76a}
+.pool{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}
+.pool button{background:var(--card);color:var(--dark);min-height:56px;padding:7px 10px;font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+.pool button[aria-pressed=true]{background:var(--dark);color:var(--ink);outline:3px solid var(--hi)}
+.pool button:disabled{opacity:.72}
+.sides{display:grid;grid-template-columns:1fr minmax(0,1.5fr) 1fr;gap:12px;align-items:center;margin-bottom:12px;text-align:center;font-weight:600}
+.sides button{font:400 22px/1 Anton,Impact,sans-serif;min-height:54px}
+.board::before,.board::after{content:"";position:absolute;inset:0 50% 0 0;border-radius:16px 0 0 16px;background:var(--lo);opacity:0;pointer-events:none;transition:opacity .12s}
+.board::after{inset:0 0 0 50%;border-radius:0 16px 16px 0;background:var(--hi)}
+.board.drag::before,.board.drag::after{opacity:.13}
+.board.to-lo::before,.board.to-hi::after{opacity:.45}
+.pool.mine button{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;box-shadow:0 5px 0 #3b040e}
+.pool button.away{opacity:.25}
+.ghost{position:fixed;z-index:50;pointer-events:none;margin:0;background:var(--card);color:var(--dark);border-radius:10px;padding:8px 12px;font-weight:700;font-size:15px;line-height:1.2;text-align:center;display:grid;place-items:center;box-shadow:0 14px 26px #0008;transform:translate(-50%,-60%) rotate(-3deg)}
+.ppl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px;margin-top:18px}
+.pp{background:var(--deep);border-radius:12px;padding:8px 10px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:0 9px;align-items:center;border:3px solid transparent}
+.pp.on{border-color:var(--hi)}.pp.out{opacity:.5}
+.pp .av{grid-row:span 2}
+.pp b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp em{font:400 24px/1 Anton,Impact,sans-serif;grid-row:1/3;grid-column:3}
+.hearts{display:flex;gap:3px;align-items:center;font-size:14px;min-height:18px}.hearts svg{width:17px;height:17px}
+.next{margin:16px 0 0;justify-content:space-between}
+.rank{list-style:none;margin:20px 0;padding:0;display:flex;align-items:flex-end;justify-content:center;gap:12px}
+.rank li{flex:1;max-width:220px;text-align:center;font-weight:700}
+.rank .av{width:84px;height:84px}
+.rank div{background:var(--card);color:var(--dark);border-radius:12px 12px 0 0;font:400 34px/1 Anton,Impact,sans-serif;padding-top:16px}
+.rank small{display:block;font:600 15px Barlow,sans-serif;margin-top:4px}
+@media(max-width:860px){
+ .board{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px 7px;padding:16px 9px 12px;min-height:0;align-items:start}
+ .slot{border:0;padding:0;grid-column:1;grid-row:var(--r);display:grid;grid-template-columns:19px minmax(0,1fr);align-items:center;min-height:25px;text-align:left}
+ .slot.up{grid-column:3}
+ .slot.mid{grid-column:2;grid-row:1/span var(--m);align-self:center;display:block;text-align:center}
+ .slot>i{margin:0;font-size:15px}.slot.mid>i{margin-bottom:8px}
+ .slot .kc,.slot:nth-child(even) .kc{width:auto;margin:0;min-height:0;font-size:13px;padding:5px 6px}
+ .slot .kc b{font-size:15px}
+ .slot.mid .kc{min-height:92px;font-size:14px;padding:9px 6px}.slot.mid .kc b{font-size:20px}
+ .pool{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.pool button{min-height:48px;font-size:14px;padding:5px 8px}
+ .sides{grid-template-columns:1fr 1fr;gap:8px}.sides p{grid-column:1/3;grid-row:1;font-size:16px;line-height:1.25}
+ .say{font-size:16px;min-height:44px;line-height:1.25}
+ .q{flex-basis:100%!important}
+ .ppl{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+</style>
+<main id="app"></main>
+<dialog id="dlg"><form id="own">
+<h2>Eigene Kategorie</h2>
+<label>Titel<input id="o-t" maxlength="50" required placeholder="z. B. Streaming-Stunden 2025"></label>
+<div class="two"><label>Wort für kleiner<input id="o-lo" maxlength="14" value="weniger" required></label><label>Wort für größer<input id="o-hi" maxlength="14" value="mehr" required></label></div>
+<label>Einheit (optional)<input id="o-u" maxlength="12" placeholder="z. B. Std."></label>
+<label>Begriffe, eine Zeile pro Eintrag: Name; Zahl<textarea id="o-l" required placeholder="KubaFPS; 1637&#10;…"></textarea></label>
+<p class="note">Mindestens 5 Einträge mit verschiedenen Zahlen. Mehr Einträge sorgen für Abwechslung.</p>
+<p id="o-e" class="bad" role="alert"></p>
+<div class="row"><button class="main">Speichern</button><button type="button" id="o-x">Abbrechen</button></div>
+</form></dialog>
+<script>
+// Echtzeit-Verbindung: nur flüchtige Nachrichten (Supabase Broadcast), keine Tabelle, nichts wird gespeichert.
+const SUPABASE_WS='wss://deutodqxafjzrsnqqszg.supabase.co/realtime/v1/websocket';
+const SUPABASE_KEY='sb_publishable_5oGDLEsXLHzjh5fx8AKoqg_jJzYVRpF';
+
+// Kategorien: t Titel, lo/hi Wörter, u Einheit, y Jahreszahl, ca gerundet, d "Name|Wert"
+const CATS=[
+{id:'songs',t:'Songs',q:'Wann erschien der Song?',lo:'früher',hi:'später',y:1,d:`Jailhouse Rock – Elvis Presley|1957
+Hit the Road Jack – Ray Charles|1961
+Satisfaction – Rolling Stones|1965
+Hey Jude – Beatles|1968
+Imagine – John Lennon|1971
+Bohemian Rhapsody – Queen|1975
+Dancing Queen – ABBA|1976
+Stayin’ Alive – Bee Gees|1977
+Y.M.C.A. – Village People|1978
+Highway to Hell – AC/DC|1979
+Africa – Toto|1982
+99 Luftballons – Nena|1983
+Last Christmas – Wham!|1984
+Rock Me Amadeus – Falco|1985
+The Final Countdown – Europe|1986
+Never Gonna Give You Up – Rick Astley|1987
+Smells Like Teen Spirit – Nirvana|1991
+What Is Love – Haddaway|1993
+Gangsta’s Paradise – Coolio|1995
+Wannabe – Spice Girls|1996
+…Baby One More Time – Britney Spears|1998
+I Want It That Way – Backstreet Boys|1999
+Lose Yourself – Eminem|2002
+Hey Ya! – OutKast|2003
+Yeah! – Usher|2004
+Umbrella – Rihanna|2007
+Haus am See – Peter Fox|2008
+I Gotta Feeling – Black Eyed Peas|2009
+Rolling in the Deep – Adele|2010
+Somebody That I Used to Know – Gotye|2011
+Gangnam Style – Psy|2012
+Wake Me Up – Avicii|2013
+Uptown Funk – Mark Ronson|2014
+Sorry – Justin Bieber|2015
+Shape of You – Ed Sheeran|2017
+God’s Plan – Drake|2018
+Blinding Lights – The Weeknd|2019
+Flowers – Miley Cyrus|2023`},
+{id:'bau',t:'Bauwerke',q:'Wie hoch ist das Bauwerk?',lo:'niedriger',hi:'höher',u:'m',ca:1,d:`Burj Khalifa|828
+Merdeka 118, Kuala Lumpur|679
+Tokyo Skytree|634
+CN Tower, Toronto|553
+One World Trade Center|541
+Taipei 101|508
+Petronas Towers|452
+Empire State Building (mit Antenne)|443
+Berliner Fernsehturm|368
+Eiffelturm|330
+Chrysler Building|319
+The Shard, London|310
+Olympiaturm München|291
+Commerzbank Tower (ohne Antenne)|259
+Golden Gate Bridge|227
+Space Needle, Seattle|184
+Ulmer Münster|162
+Kölner Dom|157
+Cheops-Pyramide|139
+London Eye|135
+Atomium, Brüssel|102
+Frauenkirche München|99
+Big Ben|96
+Freiheitsstatue (mit Sockel)|93
+Taj Mahal|73
+Oper von Sydney|65
+Schiefer Turm von Pisa|57
+Arc de Triomphe|50
+Kolosseum|48
+Christusstatue Rio (mit Sockel)|38
+Brandenburger Tor|26
+Stonehenge|7`},
+{id:'ew',t:'Länder: Einwohner',q:'Wie viele Menschen leben dort?',lo:'weniger',hi:'mehr',u:'Mio.',ca:1,d:`Indien|1450
+China|1410
+USA|340
+Indonesien|283
+Pakistan|251
+Nigeria|233
+Brasilien|212
+Russland|144
+Mexiko|131
+Japan|124
+Ägypten|117
+Vietnam|101
+Deutschland|84
+Frankreich|68
+Südafrika|64
+Italien|59
+Spanien|49
+Argentinien|46
+Kanada|41
+Polen|37
+Australien|27
+Niederlande|18
+Griechenland|10.4
+Österreich|9.2
+Norwegen|5.6
+Kroatien|3.9
+Luxemburg|0.7
+Island|0.4`},
+{id:'flaeche',t:'Länder: Fläche',q:'Wie groß ist das Land?',lo:'kleiner',hi:'größer',u:'km²',ca:1,d:`Russland|17100000
+Kanada|9980000
+USA|9830000
+China|9600000
+Brasilien|8510000
+Australien|7690000
+Indien|3290000
+Argentinien|2780000
+Algerien|2380000
+Mexiko|1960000
+Südafrika|1220000
+Ägypten|1000000
+Spanien|506000
+Schweden|450000
+Norwegen|385000
+Japan|378000
+Deutschland|358000
+Polen|313000
+Italien|302000
+Großbritannien und Nordirland|244000
+Griechenland|132000
+Island|103000
+Portugal|92000
+Österreich|84000
+Schweiz|41000
+Luxemburg|2600
+Malta|316`},
+{id:'filme',t:'Filme',q:'Wann kam der Film heraus?',lo:'früher',hi:'später',y:1,d:`King Kong und die weiße Frau|1933
+Vom Winde verweht|1939
+Casablanca|1942
+Psycho|1960
+2001: Odyssee im Weltraum|1968
+Der Pate|1972
+Der weiße Hai|1975
+Rocky|1976
+Krieg der Sterne|1977
+Alien|1979
+E.T.|1982
+Terminator|1984
+Zurück in die Zukunft|1985
+Dirty Dancing|1987
+Stirb langsam|1988
+Kevin – Allein zu Haus|1990
+Jurassic Park|1993
+Forrest Gump|1994
+Toy Story|1995
+Titanic|1997
+Matrix|1999
+Gladiator|2000
+The Fast and the Furious|2001
+Findet Nemo|2003
+Casino Royale|2006
+The Dark Knight|2008
+Avatar|2009
+Inception|2010
+Ziemlich beste Freunde|2011
+Django Unchained|2012
+Fack ju Göhte|2013
+Interstellar|2014
+Joker|2019
+Dune (Villeneuve)|2021
+Top Gun: Maverick|2022
+Barbie|2023`},
+{id:'games',t:'Videospiele',q:'Wann erschien das Spiel?',lo:'früher',hi:'später',y:1,d:`Pong|1972
+Space Invaders|1978
+Pac-Man|1980
+Super Mario Bros.|1985
+The Legend of Zelda|1986
+Sonic the Hedgehog|1991
+Doom|1993
+Pokémon Rot (Japan)|1996
+Age of Empires|1997
+Half-Life|1998
+Die Sims|2000
+GTA III|2001
+Call of Duty|2003
+World of Warcraft|2004
+Resident Evil 4|2005
+Wii Sports|2006
+Crysis|2007
+GTA IV|2008
+League of Legends|2009
+Skyrim|2011
+Clash of Clans|2012
+GTA V|2013
+Rocket League|2015
+Overwatch|2016
+Fortnite|2017
+Red Dead Redemption 2|2018
+Valorant|2020
+Elden Ring|2022
+Baldur’s Gate 3|2023`},
+{id:'berge',t:'Berge',q:'Wie hoch ist der Berg?',lo:'niedriger',hi:'höher',u:'m',ca:1,d:`Mount Everest|8849
+K2|8611
+Nanga Parbat|8125
+Aconcagua|6961
+Denali|6190
+Kilimandscharo|5895
+Elbrus|5642
+Mont Blanc|4806
+Matterhorn|4478
+Mauna Kea|4207
+Großglockner|3798
+Teide|3715
+Zugspitze|2962
+Olymp|2918
+Watzmann|2713
+Mount Rushmore|1745
+Feldberg (Schwarzwald)|1493
+Großer Arber|1456
+Lusen|1373
+Ben Nevis|1345
+Vesuv|1281
+Fichtelberg|1215
+Brocken|1141
+Tafelberg|1086
+Wasserkuppe|950
+Uluru|863
+Zuckerhut|396`},
+{id:'firmen',t:'Firmen',q:'Wann wurde die Firma gegründet?',lo:'früher',hi:'später',y:1,d:`Siemens|1847
+Levi’s|1853
+Nestlé|1866
+Deutsche Bank|1870
+Bosch|1886
+Nintendo|1889
+Allianz|1890
+Ford|1903
+BMW|1916
+Haribo|1920
+Disney|1923
+Porsche|1931
+Lego|1932
+Volkswagen|1937
+Samsung|1938
+IKEA|1943
+Sony|1946
+Puma|1948
+Adidas|1949
+Starbucks|1971
+SAP|1972
+dm-drogerie markt|1973
+Microsoft|1975
+Apple|1976
+Amazon|1994
+Netflix|1997
+Google|1998
+Tesla|2003
+Facebook|2004
+YouTube|2005
+Spotify|2006
+Zalando|2008
+Uber|2009
+OpenAI|2015`},
+{id:'gesch',t:'Geschichte',q:'Wann war das?',lo:'früher',hi:'später',y:1,d:`Untergang von Pompeji|79
+Ende des Weströmischen Reichs|476
+Kaiserkrönung Karls des Großen|800
+Schlacht bei Hastings|1066
+Magna Carta|1215
+Kolumbus erreicht Amerika|1492
+Luthers 95 Thesen|1517
+Westfälischer Friede|1648
+Beginn der Französischen Revolution|1789
+Erstes Oktoberfest|1810
+Völkerschlacht bei Leipzig|1813
+Bells Telefon-Patent|1876
+Benz’ Patent-Motorwagen|1886
+Entdeckung der Röntgenstrahlen|1895
+Erste Olympische Spiele der Neuzeit|1896
+Motorflug der Brüder Wright|1903
+Untergang der Titanic|1912
+Entdeckung des Penicillins|1928
+Erste Fußball-WM|1930
+Sputnik im All|1957
+Erste Herztransplantation|1967
+Mondlandung|1969
+Tschernobyl|1986
+Mauerfall|1989
+Deutsche Einheit|1990
+Start von Wikipedia|2001
+Euro-Bargeld|2002
+Erstes iPhone|2007`},
+{id:'tiere',t:'Tiere: Tragzeit',q:'Wie lange dauert die Schwangerschaft?',lo:'kürzer',hi:'länger',u:'Tage',ca:1,d:`Goldhamster|16
+Maus|20
+Ratte|22
+Kaninchen|31
+Rotes Riesenkänguru|33
+Fuchs|52
+Hund|63
+Löwe|110
+Hausschwein|115
+Schaf|148
+Pavian|180
+Schimpanse|230
+Flusspferd|240
+Mensch|267
+Kuh|283
+Pferd|336
+Esel|370
+Dromedar|400
+Giraffe|455
+Breitmaulnashorn|490
+Afrikanischer Elefant|660`},
+{id:'kcal',t:'Kalorien',q:'Wie viele kcal haben 100 g?',lo:'weniger',hi:'mehr',u:'kcal',ca:1,d:`Gurke|15
+Tomate|18
+Erdbeeren|32
+Cola|42
+Apfel|52
+Kartoffeln, gekocht|75
+Banane|89
+Reis, gekocht|130
+Hühnerei|155
+Hähnchenbrust, gegart|165
+Lachs|208
+Toastbrot|265
+Honig|304
+Gummibärchen|343
+Gouda|356
+Zucker|400
+Vollmilchschokolade|535
+Erdnussbutter|595
+Walnüsse|654
+Butter|741
+Olivenöl|884`}];
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),app=$('app'),
+e=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),
+clip=(s,n)=>String(s??'').replace(/\s+/g,' ').trim().slice(0,n),
+store={get(k,s){try{return JSON.parse((s||localStorage).getItem('hol-'+k))}catch{return null}},set(k,v,s){try{(s||localStorage).setItem('hol-'+k,JSON.stringify(v))}catch{}}},
+rid=(n,a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789')=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>a[x%a.length]).join(''),
+mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a},
+val=(g,v)=>g.y?String(v):(g.ca?'ca. ':'')+Number(v).toLocaleString('de-DE')+(g.u?' '+g.u:''),
+cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const ONLINE=!!window.HOL_WS||!(window.claude||window.top!==window||/claude/.test(location.hostname));      // in der Claude-Vorschau sind fremde Verbindungen gesperrt
+let H=null,S=null,role=null,sel=null,net=null,linked=false,seen=0,dead=0,msg='',shown='',teaser=null,code='';
+let me=store.get('id',sessionStorage);if(!me){me=rid(12);store.set('id',me,sessionStorage)}
+let own=(store.get('own')||[]).filter(c=>c&&c.id&&c.d);
+const allCats=()=>[...CATS,...own];
+
+/* ---------- Verbindung ---------- */
+function connect(room,on){
+  let ws,ref=0,beat,wait=600,stop=false,ok=false;const topic='realtime:hol-'+room,out=[];
+  const raw=(t,ev,payload)=>ws.send(JSON.stringify({topic:t,event:ev,payload,ref:String(++ref),join_ref:'1'}));
+  const open=()=>{
+    if(stop)return;
+    ws=new WebSocket((window.HOL_WS||SUPABASE_WS)+'?apikey='+encodeURIComponent(SUPABASE_KEY)+'&vsn=1.0.0');const w=ws;
+    w.onopen=()=>{ref=0;raw(topic,'phx_join',{config:{broadcast:{ack:false,self:false},presence:{key:''},postgres_changes:[],private:false}});beat=setInterval(()=>w.readyState===1&&raw('phoenix','heartbeat',{}),25000)};
+    w.onmessage=m=>{let d;try{d=JSON.parse(m.data)}catch{return}
+      if(d.topic!==topic)return;
+      if(d.event==='phx_reply'&&!ok&&d.payload?.status==='ok'){ok=true;wait=600;on.link(true);while(out.length)api.send(out.shift())}
+      else if(d.event==='phx_error'||d.event==='phx_close'||(d.event==='phx_reply'&&!ok))w.close();
+      else if(d.event==='broadcast'&&d.payload?.payload)on.msg(d.payload.payload)};
+    w.onclose=()=>{clearInterval(beat);if(w!==ws)return;ok=false;if(stop)return;on.link(false);setTimeout(open,wait);wait=Math.min(wait*1.8,8000)};
+  };
+  const api={send(p){if(ok&&ws.readyState===1)raw(topic,'broadcast',{type:'broadcast',event:'m',payload:p});else if(p.t==='act')out.push(p)},
+    close(){stop=true;clearInterval(beat);setTimeout(()=>{try{ws.close()}catch{}},250)}};
+  open();return api;
+}
+
+/* ---------- Spielleitung (läuft nur beim Gastgeber) ---------- */
+const P=id=>H.pl.find(p=>p.id===id);
+function addPlayer(id,name){
+  name=clip(name,16)||'Gast';let n=name,i=2;while(H.pl.some(p=>p.name===n))n=name.slice(0,13)+' '+i++;
+  H.pl.push({id,name:n,pts:0,lives:0,in:false,on:true,at:Date.now(),f:H.nf++%10});
+}
+function newRoom(name,mode){
+  role=mode;const old=store.get('cfg')||{},ids=allCats().map(c=>c.id);
+  const cats=(old.cats||ids).filter(c=>ids.includes(c));
+  code=mode==='host'?rid(5):'';
+  H={code,phase:'lobby',nf:0,cfg:{cats:cats.length?cats:ids,games:old.games||4,lives:old.lives||2,timer:old.timer??30,cards:old.cards||10},pl:[],deck:[],gi:0,g:null};
+  addPlayer(me,name);link();push();
+}
+function startMatch(){H.pl.forEach(p=>p.pts=0);H.gi=0;H.deck=[];startGame()}
+function startGame(){
+  const pick=allCats().filter(c=>H.cfg.cats.includes(c.id));if(!pick.length)return;
+  if(!H.deck.length)H.deck=mix(pick.map(c=>c.id)).sort((a,b)=>(a===H.lastCat)-(b===H.lastCat));
+  const c=allCats().find(x=>x.id===H.deck[0])||pick[0];H.deck.shift();H.lastCat=c.id;
+  const used=new Set,all=[];for(const l of mix(c.d.split('\n'))){const i=l.lastIndexOf('|'),v=+l.slice(i+1);if(!used.has(v)){used.add(v);all.push({n:l.slice(0,i),v})}}
+  let n=Math.min((H.cfg.cards||10)+1,all.length);if(n%2===0)n--;
+  const it=all.slice(0,n).sort((a,b)=>a.v-b.v).map((x,i)=>({...x,p:i+1,s:0}));const mid=(n+1)/2;
+  it[mid-1].s=1;const min=it[0].v,max=it[n-1].v;
+  it.sort((a,b)=>a.n.localeCompare(b.n,'de'));
+  H.gi++;H.pl=H.pl.filter(p=>p.on);H.pl.forEach(p=>{p.lives=H.cfg.lives;p.in=true});
+  H.g={t:c.t,q:c.q||c.t,lo:c.lo,hi:c.hi,u:c.u,y:c.y,ca:c.ca,n,mid,min,max,it,last:null,turn:H.pl[(H.gi-1)%H.pl.length].id};
+  H.phase='play';H.end=Date.now()+H.cfg.timer*1000;push();
+}
+function turnOn(){
+  const g=H.g,inn=H.pl.filter(p=>p.in),alive=inn.filter(p=>p.lives>0);
+  if(g.it.every(x=>x.s)||!alive.length||(inn.length>1&&alive.length===1)){
+    if(inn.length>1)alive.forEach(p=>p.pts+=3);
+    g.bonus=inn.length>1?alive.map(p=>p.name):[];
+    g.it.forEach(x=>x.s||(x.s=3));H.phase='between';g.turn=null;return}
+  const i=H.pl.findIndex(p=>p.id===g.turn),L=H.pl.length;
+  for(let k=1;k<=L;k++){const p=H.pl[(i+k)%L];if(p.in&&p.lives>0&&p.on){g.turn=p.id;break}}
+  H.end=Date.now()+H.cfg.timer*1000;
+}
+function act(id,k,dir){
+  const g=H.g;if(H.phase!=='play'||g.turn!==id)return;const x=g.it[k],p=P(id);if(!x||x.s||!p)return;
+  const up=x.p>g.mid,ok=(dir==='hi')===up;x.s=ok?1:2;if(ok)p.pts++;else p.lives--;
+  g.last={who:p.name,k,ok,up,out:p.lives<1,c:(g.last?.c||0)+1};turnOn();push();
+}
+function pub(){
+  const g=H.g;return{code:H.code,phase:H.phase,cfg:H.cfg,gi:H.gi,
+    cats:allCats().filter(c=>H.cfg.cats.includes(c.id)).map(c=>c.t),
+    pl:H.pl.map(({id,name,pts,lives,on,f,in:i})=>({id,name,pts,lives,on,f,in:i})),
+    g:g&&{...g,it:g.it.map(x=>x.s?x:{n:x.n,s:0})},left:H.phase==='play'&&H.cfg.timer?Math.max(0,H.end-Date.now()):0}
+}
+function push(){
+  S=pub();dead=Date.now()+S.left;net?.send({t:'state',s:S});
+  store.set('save',{role,code,me,H,at:Date.now()});draw();
+}
+function hostMsg(m){
+  if(m.t==='hi'&&m.id){
+    let p=P(m.id);
+    if(!p){if(H.pl.length>=10)return;addPlayer(String(m.id).slice(0,20),m.name);push();return}
+    p.at=Date.now();if(!p.on){p.on=true;push()}
+  }else if(m.t==='act'){const p=P(m.id);if(p)p.at=Date.now();act(m.id,m.k,m.dir)}
+  else if(m.t==='bye'){const p=P(m.id);if(!p||p.id===me)return;p.at=0;leaveCheck()}
+}
+function leaveCheck(){
+  let ch=false;const now=Date.now();
+  for(const p of H.pl)if(p.id!==me&&role==='host'&&p.on&&now-p.at>16000){p.on=false;ch=true}
+  if(H.phase==='lobby'){const n=H.pl.length;H.pl=H.pl.filter(p=>p.on||(p.at&&now-p.at<60000));ch=ch||n!==H.pl.length}
+  if(H.phase==='play'&&!P(H.g.turn)?.on&&H.pl.some(p=>p.on&&p.in&&p.lives>0)){turnOn();ch=true}
+  if(ch)push();
+}
+
+/* ---------- Mitspielen ---------- */
+function link(){
+  net?.close();net=null;linked=false;if(role==='local')return;
+  net=connect(code,{link(v){linked=v;if(v)role==='host'?net.send({t:'state',s:pub()}):hello();draw()},
+    msg(m){if(!m||typeof m!=='object')return;if(role==='host')return hostMsg(m);
+      if(m.t==='state'&&m.s?.pl){const same=S&&!msg&&Date.now()-seen<15000&&JSON.stringify({...S,left:0})===JSON.stringify({...m.s,left:0});S=m.s;seen=Date.now();dead=seen+(S.left||0);msg='';if(!S.pl.some(p=>p.id===me))hello();else store.set('save',{role,code,me,at:seen});if(!same)draw()}
+      else if(m.t==='end'){quit(true);msg='Der Gastgeber hat den Raum geschlossen.';draw()}}});
+}
+const hello=()=>net?.send({t:'hi',id:me,name:store.get('name')||'Gast'});
+function join(c){
+  code=clip(c,8).toUpperCase().replace(/[^A-Z0-9]/g,'');if(code.length!==5){msg='Der Code hat 5 Zeichen.';return draw()}
+  role='guest';S=null;H=null;seen=0;joinAt=Date.now();msg='';link();draw();
+}
+let joinAt=0,n=0,drag=null,noClick=0;
+function quit(silent){
+  if(!silent)net?.send(role==='host'?{t:'end'}:{t:'bye',id:me});
+  net?.close();net=null;role=H=S=null;sel=null;msg='';store.set('save',null);try{history.replaceState(null,'',location.pathname+location.search)}catch{}
+}
+setInterval(()=>{
+  n++;
+  if(H){leaveCheck();
+    if(H.phase==='play'&&H.cfg.timer&&Date.now()>H.end+400){const p=P(H.g.turn);if(p){p.lives--;H.g.last={who:p.name,late:1,out:p.lives<1,c:(H.g.last?.c||0)+1}}turnOn();push()}
+    else if(role==='host'&&n%6===0){S=pub();net?.send({t:'state',s:S})}
+  }else if(role==='guest'){
+    const inside=S?.pl.some(p=>p.id===me);if(n%(inside?5:2)===0)hello();
+    if(!S&&Date.now()-joinAt>9000&&!msg){msg=linked?'Unter diesem Code antwortet niemand. Prüfe den Code. Der Gastgeber muss das Spiel offen haben.':'Keine Verbindung. Prüfe dein Internet.';draw()}
+    const q=$('lag');if(q)q.hidden=!(S&&Date.now()-seen>15000);
+  }
+  const t=$('time');if(t&&S?.left)t.textContent=Math.max(0,Math.ceil((dead-Date.now())/1000))+' s';
+},1000);
+addEventListener('visibilitychange',()=>{if(document.hidden)return;if(role==='guest')hello()});
+
+/* ---------- Darstellung ---------- */
+const FC=['#ff8a5c','#ffd23f','#7be08a','#6fc3ff','#f59ad0','#c9b3ff','#ffffff','#5fd6c4','#e8c08a','#b7e04c'];
+const face=f=>{const c=FC[f%10],m=['M14 27q7 7 14 0','M15 28h12','M14 26q7 10 14 0z','M16 29q5-5 10 0'][f%4],h=['<path d="M8 15Q21-4 34 15z"/>','<path d="M10 12l3-9 5 6 3-8 3 8 5-6 3 9z"/>','<path d="M6 14h30v-3H29V4H13v7H6z"/>','<circle cx="21" cy="5" r="3"/><path d="M20 6h2v7h-2z"/>'][(f+(f>>2))%4];
+  return `<svg class="av" viewBox="0 0 42 42" aria-hidden="true"><circle cx="21" cy="24" r="16" fill="${c}"/><path d="M21 40a16 16 0 0 0 14-24q0 17-22 22a16 16 0 0 0 8 2z" fill="#0002"/><g fill="#2b050c">${h}</g><circle cx="15" cy="21" r="${f%3?2.2:3}" fill="#2b050c"/><circle cx="27" cy="21" r="${f%3?2.2:3}" fill="#2b050c"/><path d="${m}" fill="none" stroke="#2b050c" stroke-width="2.4" stroke-linecap="round"/></svg>`};
+const heart=o=>`<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18C-6 8 4-2 10 5c6-7 16 3 0 13z" fill="${o?'#ff5d73':'#8b2a3c'}"/></svg>`;
+const hosting=()=>role!=='guest';
+
+function home(){
+  const sv=store.get('save'),re=sv&&Date.now()-sv.at<108e5&&(sv.role==='local'||ONLINE),h=ONLINE?location.hash.slice(1).toUpperCase():'';
+  const inv=/^[A-Z0-9]{5}$/.test(h)?h:'';
+  return `<div class="home"><section class="demo"><h1>Higher or Lower</h1>
+  <div class="duel"><div><svg viewBox="0 0 120 170" aria-hidden="true"><path d="M56 6h8l3 58h-14zM49 64h22l5 40H44zM40 104h40l3 9H37zM41 113h17q-5 22-20 49H20q17-24 21-49zM79 113H62q5 22 20 49h18q-17-24-21-49z" fill="#8c5a3c"/><path d="M60 6h4l3 58h-7zM60 64h11l5 40H60z" fill="#6b3f28"/><path d="M8 162h104v4H8z" fill="#2b050c"/></svg><b>Eiffelturm</b><span>330 m</span></div>
+  <div><svg viewBox="0 0 120 170" aria-hidden="true"><path d="M58 2h4v46h-4z" fill="#c7253e"/><path d="M58 12h4v8h-4zM58 28h4v8h-4z" fill="#fff"/><path d="M55 60h10l5 102H50z" fill="#b9b4ad"/><path d="M60 60h5l5 102H60z" fill="#8f8a84"/><circle cx="60" cy="58" r="15" fill="#d9dde0"/><path d="M60 43a15 15 0 0 1 0 30q9-14 0-30z" fill="#9ba3a8"/><path d="M45 56h30v5H45z" fill="#2b4a5e"/><path d="M8 162h104v4H8z" fill="#2b050c"/></svg><b>Berliner Fernsehturm</b><span>${teaser?'368 m':'?'}</span></div></div>
+  ${teaser?`<p class="say ${teaser==='hi'?'good':'wrong'}">${teaser==='hi'?'Richtig, der Fernsehturm ist höher.':'Leider nein, der Fernsehturm ist höher.'}</p>`:'<div class="pick"><button id="t-lo" class="lo">Niedriger</button><button id="t-hi" class="hi">Höher</button></div>'}</section>
+  <section class="start">${ONLINE?'<a class="home-l" href="../">Alle Spiele</a>':''}<h1 class="mob">Higher or Lower</h1>
+  <label for="name">Dein Name<input id="name" maxlength="16" autocomplete="nickname" value="${e(store.get('name')||'')}"></label>
+  ${ONLINE?`${inv?`<button id="b-inv" class="main" data-c="${inv}">Raum ${inv} beitreten</button>`:''}<button id="b-new" class="${inv?'':'main'}">Raum erstellen</button>
+  <form id="f-join" class="or"><label for="code">Du hast einen Code?</label><div class="join"><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE"><button>Beitreten</button></div></form>`
+  :'<p class="note">Das ist die Vorschau. Räume mit Code funktionieren erst in der Web-Version, weil Claude Verbindungen nach außen sperrt.</p>'}
+  <div class="or"><button id="b-local" class="${ONLINE?'':'main'}">An einem Gerät spielen</button>${re?`<button id="b-re">Weiter im letzten Spiel${sv.code?' ('+e(sv.code)+')':''}</button>`:''}</div>
+  ${msg?`<p class="bad" role="alert">${e(msg)}</p>`:''}
+  <p class="note">In der Mitte des Zahlenstrahls liegt eine Startkarte. Reihum zieht jeder eine Karte von unten nach links (niedriger) oder rechts (höher). Richtig gibt 1 Punkt, falsch kostet ein Leben. Wer am Ende noch lebt, bekommt 3 Punkte extra.</p></section></div>`;
+}
+function lobby(){
+  const h=hosting(),c=S.cfg,o=(id,l,v,a)=>`<label for="${id}">${l}<select id="${id}">${a.map(([x,t])=>`<option value="${x}" ${x==v?'selected':''}>${t}</option>`).join('')}</select></label>`;
+  return `<div class="wrap"><div class="bar"><h1>Higher or Lower</h1><button id="b-quit">Verlassen</button></div><div class="lobby"><section>
+  ${S.code?`<div class="code"><span>Raumcode</span><strong>${e(S.code)}</strong><button id="b-copy">Einladungslink kopieren</button><span id="copied" role="status"></span></div>`:''}
+  <h2>${S.pl.length===1?'1 Spieler':S.pl.length+' Spieler'}</h2><ul class="who">${S.pl.map(p=>`<li>${face(p.f)}<span>${e(p.name)}${p.id===me&&S.code?' (du)':''}${p.on?'':' – offline'}</span>${role==='local'&&S.pl.length>1?`<button class="link" data-rm="${e(p.id)}">Entfernen</button>`:''}</li>`).join('')}</ul>
+  ${role==='local'?`<form id="f-add" class="join" style="margin-top:10px"><input id="add" maxlength="16" placeholder="Name" aria-label="Name des Mitspielers"><button ${S.pl.length>9?'disabled':''}>Hinzufügen</button></form>`:''}</section>
+  <section><h2>Kategorien</h2>${h?`<div class="cats">${allCats().map(x=>`<label for="c-${e(x.id)}"><input type="checkbox" id="c-${e(x.id)}" data-cat="${e(x.id)}" ${c.cats.includes(x.id)?'checked':''}>${e(x.t)}${own.includes(x)?`<button class="link" data-del="${e(x.id)}" aria-label="${e(x.t)} löschen">Löschen</button>`:''}</label>`).join('')}</div>
+  <button class="link" id="b-own">Eigene Kategorie anlegen</button>
+  <div class="opts">${o('s-games','Spiele',c.games,[1,2,3,4,6,8,10].map(x=>[x,x]))}${o('s-cards','Karten',c.cards,[6,10,14].map(x=>[x,x]))}${o('s-lives','Leben',c.lives,[1,2,3,5].map(x=>[x,x]))}${o('s-timer','Bedenkzeit',c.timer,[[0,'aus'],[15,'15 s'],[30,'30 s'],[60,'60 s']])}</div>
+  <button id="b-start" class="main" style="width:100%;min-height:58px;font-size:20px">Spiel starten</button>`
+  :`<p>${S.cats.map(e).join(', ')}</p><p style="margin-top:12px">${c.games} ${c.games===1?'Spiel':'Spiele'}, ${c.cards} Karten, ${c.lives} Leben, ${c.timer?c.timer+' s Bedenkzeit':'ohne Zeitlimit'}</p><p class="bad" style="margin-top:16px">Warte, bis der Gastgeber startet.</p>`}</section></div></div>`;
+}
+function game(){
+  const g=S.g,play=S.phase==='play',cur=S.pl.find(p=>p.id===g.turn),mine=play&&(role==='local'||g.turn===me),ref=g.it.find(x=>x.p===g.mid),L=g.last;
+  if(sel!=null&&g.it[sel]?.s)sel=null;
+  const slots=Array.from({length:g.n},(_,i)=>{const p=i+1,x=g.it.find(y=>y.p===p),nw=L&&x&&g.it[L.k]===x&&shown!==S.gi+'-'+L.c;
+    return `<div class="slot ${p>g.mid?'up':p===g.mid?'mid':''}" style="--r:${p>g.mid?p-g.mid:p}"><i>${p}</i>${x?`<div class="kc ${x.s===2?'miss':x.s===3?'rest':''} ${nw?'new':''}"><span>${e(x.n)}</span><b>${e(val({...g,ca:0},x.v))}</b></div>`:''}</div>`}).join('');
+  if(L)shown=S.gi+'-'+L.c;
+  const x=L&&g.it[L.k],say=!L?'':L.late?`${L.who}: Zeit abgelaufen, ein Leben weniger.`:`${L.who}: ${x.n} – ${L.ok?'richtig':'falsch'}, ${val(g,x.v).replace(/\.$/,'')}.`;
+  const pool=g.it.map((y,k)=>y.s?'':`<button id="k${k}" data-k="${k}" aria-pressed="${sel===k}" ${mine?'':'disabled'}>${e(y.n)}</button>`).join('');
+  const last=S.gi>=S.cfg.games;
+  return `<div class="wrap"><div class="bar"><h1 class="q">${e(g.q)}</h1><span class="chip">Spiel ${S.gi} / ${S.cfg.games}</span>${play&&S.cfg.timer?`<span class="chip" id="time">${Math.max(0,Math.ceil((dead-Date.now())/1000))} s</span>`:''}<button id="b-quit">Verlassen</button></div>
+  <p id="lag" class="bad" ${role==='guest'&&Date.now()-seen>15000?'':'hidden'}>Der Gastgeber ist gerade nicht erreichbar. Es geht weiter, sobald er zurück ist.</p>
+  ${play?`<div class="sides"><button id="a-lo" class="lo" ${mine&&sel!=null?'':'disabled'}>← ${cap(e(g.lo))}</button><p>${mine?(sel==null?(role==='local'&&S.pl.length>1?e(cur?.name)+' ist dran: ':'Du bist dran: ')+'Zieh eine Karte nach links oder rechts':`${e(g.it[sel].n)}: ${e(g.lo)} oder ${e(g.hi)} als ${e(ref.n)}?`):`${e(cur?.name||'…')} ist dran`}</p><button id="a-hi" class="hi" ${mine&&sel!=null?'':'disabled'}>${cap(e(g.hi))} →</button></div>`:''}
+  <div class="board" id="board" style="--n:${g.n};--m:${g.mid-1}">${slots}</div>
+  <div class="ends"><span>${cap(e(g.lo))}, ab ${e(val(g,g.min))}</span><span>${cap(e(g.hi))}, bis ${e(val(g,g.max))}</span></div>
+  <p class="say ${L?(L.ok?'good':'wrong'):''}" role="status">${e(say)}${L?.out?' '+e(L.who)+' ist raus.':''}${!play&&g.bonus?.length?' 3 Extrapunkte für '+e(g.bonus.join(', '))+'.':''}</p>
+  ${play?`<div class="pool ${mine?'mine':''}">${pool}</div>`
+  :`<div class="row next">${hosting()?`<button id="b-next" class="main">${last?'Zum Endstand':'Nächstes Spiel'}</button>`:'<p class="bad">Warte auf den Gastgeber.</p>'}</div>`}
+  <div class="ppl">${S.pl.map(p=>`<div class="pp ${play&&p.id===g.turn?'on':''} ${p.in&&p.lives>0&&p.on?'':'out'}">${face(p.f)}<b>${e(p.name)}</b><em>${p.pts|0}</em><span class="hearts" aria-label="${p.lives|0} Leben">${!p.on?'offline':!p.in?'ab dem nächsten Spiel':Array.from({length:S.cfg.lives},(_,i)=>heart(i<p.lives)).join('')}</span></div>`).join('')}</div></div>`;
+}
+function final(){
+  const r=[...S.pl].sort((a,b)=>b.pts-a.pts),pl=r.map(p=>1+r.filter(q=>q.pts>p.pts).length),top=[1,0,2].filter(i=>r[i]),w=r.filter(p=>p.pts===r[0].pts);
+  return `<div class="wrap"><div class="bar"><h1 class="q">${e(w.map(p=>p.name).join(' und '))} ${w.length>1?'gewinnen':'gewinnt'}</h1><button id="b-quit">Verlassen</button></div>
+  <ol class="rank">${top.map(i=>`<li>${face(r[i].f)}<br>${e(r[i].name)}<div style="height:${[190,140,105][pl[i]-1]}px">${pl[i]}.<small>${r[i].pts} Punkte</small></div></li>`).join('')}</ol>
+  ${r.length>3?`<ul class="who">${r.slice(3).map((p,i)=>`<li>${pl[i+3]}. ${face(p.f)}${e(p.name)}<span style="margin-left:auto">${p.pts} Punkte</span></li>`).join('')}</ul>`:''}
+  <div class="row next">${hosting()?'<button id="b-again" class="main">Neue Runde</button>':'<p class="bad">Der Gastgeber kann eine neue Runde starten.</p>'}</div></div>`;
+}
+function draw(){
+  if(drag){drag.late=true;return}
+  const f=document.activeElement,id=f?.id,keep=['name','code','add'].map(i=>[i,$(i)?.value]).filter(x=>x[1]!=null),ss=f?.selectionStart;
+  app.style.height=role?'':'100%';
+  app.innerHTML=!role?home():!S?`<div class="wrap"><div class="bar"><h1>Raum ${e(code)}</h1><button id="b-quit">Abbrechen</button></div><p>${msg?'':'Verbinde …'}</p><p class="bad" role="alert">${e(msg)}</p></div>`
+    :S.phase==='lobby'?lobby():S.phase==='end'?final():game();
+  for(const[i,v]of keep){const x=$(i);if(x)x.value=v}
+  if(id&&$(id)&&$(id)!==document.activeElement){$(id).focus({preventScroll:true});if(ss!=null&&$(id).setSelectionRange)try{$(id).setSelectionRange(ss,ss)}catch{}}
+}
+const nameOk=()=>{const v=clip($('name').value,16);if(!v){msg='Gib zuerst deinen Namen ein.';draw();$('name').focus();return}store.set('name',v);msg='';return v};
+function setCfg(){store.set('cfg',H.cfg);push()}
+app.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');if(!b)return;const i=b.id,d=b.dataset;let v;
+  if(i==='t-lo'||i==='t-hi'){teaser=i.slice(2);draw()}
+  else if(i==='b-new'){if(v=nameOk())newRoom(v,'host')}
+  else if(i==='b-local'){if(v=nameOk())newRoom(v,'local')}
+  else if(i==='b-inv'){if(nameOk())join(d.c)}
+  else if(i==='b-re'){const s=store.get('save');me=s.me;store.set('id',me,sessionStorage);if(s.role==='guest')return join(s.code);role=s.role;H=s.H;code=s.code;H.pl.forEach(p=>p.at=Date.now());H.end=Date.now()+H.cfg.timer*1000;link();push()}
+  else if(i==='b-quit'){quit();draw()}
+  else if(i==='b-copy'){const u=location.href.split('#')[0]+'#'+S.code,say=t=>{const c=$('copied');if(c)c.textContent=t};navigator.clipboard?.writeText(u).then(()=>say('Link kopiert'),()=>say(u))??say(u)}
+  else if(i==='b-start')startMatch();
+  else if(i==='b-next'){if(H.gi>=H.cfg.games)H.phase='end',push();else startGame();scrollTo(0,0)}
+  else if(i==='b-again'){H.phase='lobby';H.g=null;push()}
+  else if(i==='b-own'){$('o-e').textContent='';$('dlg').showModal()}
+  else if(d.del){ev.preventDefault();own=own.filter(c=>c.id!==d.del);store.set('own',own);H.cfg.cats=H.cfg.cats.filter(c=>c!==d.del);if(!H.cfg.cats.length)H.cfg.cats=CATS.map(c=>c.id);setCfg()}
+  else if(d.rm){H.pl=H.pl.filter(p=>p.id!==d.rm);push()}
+  else if(d.k){if(Date.now()-noClick<400)return;sel=sel===+d.k?null:+d.k;draw()}
+  else if(i==='a-lo'||i==='a-hi'){play(sel,i.slice(2))}
+});
+function play(k,dir){sel=null;if(H)act(role==='local'?H.g.turn:me,k,dir);else{net.send({t:'act',id:me,k,dir});draw()}}
+// Karte ziehen: oberhalb des Stapels loslassen, links oder rechts der Startkarte
+const side=ev=>{const bd=$('board'),pl=app.querySelector('.pool'),m=bd?.querySelector('.slot.mid .kc')?.getBoundingClientRect();if(!m||!pl||ev.clientY>pl.getBoundingClientRect().top-4)return null;const c=m.left+m.width/2;return Math.abs(ev.clientX-c)<14?null:ev.clientX<c?'lo':'hi'};
+const mark=(s,on)=>{const b=$('board');if(b)b.className='board'+(on?' drag':'')+(s?' to-'+s:'')};
+app.addEventListener('pointerdown',ev=>{const b=ev.target.closest('.pool.mine button');if(!b||drag||ev.button)return;drag={b,k:+b.dataset.k,id:ev.pointerId,x:ev.clientX,y:ev.clientY,g:null,late:false}});
+addEventListener('pointermove',ev=>{
+  if(!drag||ev.pointerId!==drag.id)return;
+  if(!drag.g){if(Math.hypot(ev.clientX-drag.x,ev.clientY-drag.y)<8)return;
+    const g=drag.g=document.createElement('div');g.className='ghost';g.textContent=drag.b.textContent;g.style.width=Math.min(170,drag.b.offsetWidth)+'px';g.style.minHeight='56px';document.body.append(g);drag.b.classList.add('away')}
+  drag.g.style.left=ev.clientX+'px';drag.g.style.top=ev.clientY+'px';
+  if(ev.clientY<60)scrollBy(0,-12);mark(side(ev),true);
+});
+const drop=ev=>{if(!drag||ev.pointerId!==drag.id)return;const d=drag;drag=null;
+  if(d.g){d.g.remove();d.b.classList.remove('away');noClick=Date.now();const s=ev.type==='pointerup'?side(ev):null;mark(null,false);if(s)return play(d.k,s)}
+  if(d.late)draw()};
+addEventListener('pointerup',drop);addEventListener('pointercancel',drop);
+app.addEventListener('change',ev=>{const t=ev.target;if(!H)return;
+  if(t.dataset.cat){const s=new Set(H.cfg.cats);t.checked?s.add(t.dataset.cat):s.delete(t.dataset.cat);if(s.size)H.cfg.cats=[...s];setCfg()}
+  else if(/^s-/.test(t.id)){H.cfg[t.id.slice(2)]=+t.value;setCfg()}});
+app.addEventListener('submit',ev=>{ev.preventDefault();
+  if(ev.target.id==='f-join'){if(nameOk())join($('code').value)}
+  else{const v=clip($('add').value,16);if(v){$('add').value='';addPlayer(rid(12),v);push();$('add').focus()}}});
+$('o-x').onclick=()=>$('dlg').close();
+$('own').onsubmit=ev=>{ev.preventDefault();const rows=[],bad=[];
+  for(const l of $('o-l').value.split('\n')){if(!l.trim())continue;const m=l.match(/^(.+?)\s*[;|\t]\s*(-?[\d.,\s]+)\D*$/);
+    let s=m&&m[2].replace(/\s/g,'');if(s)s=/^-?\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)?s.replace(/\./g,'').replace(',','.'):s.replace(',','.');
+    if(!m||!isFinite(s)||s==='')bad.push(l.trim());else rows.push([clip(m[1].replace(/\|/g,'/'),60),+s])}
+  const err=bad.length?`Diese Zeile passt nicht zum Format „Name; Zahl“: ${bad[0]}`:new Set(rows.map(r=>r[1])).size<5?'Es braucht mindestens 5 Einträge mit verschiedenen Zahlen.':'';
+  $('o-e').textContent=err;if(err)return;
+  const w=i=>clip($(i).value,50),c={id:'own'+rid(6),t:w('o-t'),lo:w('o-lo'),hi:w('o-hi'),u:w('o-u'),d:rows.map(r=>r.join('|')).join('\n')};
+  own.push(c);store.set('own',own);H.cfg.cats.push(c.id);$('own').reset();$('dlg').close();setCfg()};
+addEventListener('hashchange',()=>{if(!role)draw()});
+draw();
+}
+</script>
+</body>
+</html>
