@@ -23,10 +23,11 @@ function warum(g, E, i) {
     if (soft && a) { // Prinzip allein erklärt den Einbruch nicht: zeigen, was der Gegner dagegen hat
       const w = neutral(reason(m.fen, m.reply, { cp: -E[i] })), d = mat(l.at(-1).after, g.color) - mat(f0, g.color), x = M[i + 1]?.uci === m.reply[0];
       out.push(`Die stärkste Antwort darauf ${x ? 'war' : 'wäre'} ${de(a.san)}${x ? ', und genau so hat dein Gegner gespielt' : ''}.${w && !/aktiver/.test(w) ? ` Der Zug ${w}.` : ''}${d <= -2 ? ' Du verlierst danach Material.' : l[2] && (!w || /aktiver/.test(w)) ? ` Danach geht es zum Beispiel mit ${de(l[1].san)} und ${de(l[2].san)} weiter.` : ''}`);
-      hard = m.mot !== 'koenig'; if (hard) art = 'Starke Antwort übersehen', tip = 'Frag dich vor jedem Zug: Was ist die stärkste Antwort des Gegners?'; else out.unshift(m.note);
+      hard = m.mot !== 'koenig'; if (hard) art = 'Konter übersehen', tip = 'Frag dich vor jedem Zug: Was ist die stärkste Antwort des Gegners?'; else out.unshift(m.note);
     } else out.push(m.note);
     if (m.sol) out.push(m.sol.replace(/ Der Zug stellt [^.]*aktiver\./, ''));
   }
+  if (!hard && m.mot === 'stellung' && /Material gewinnen können/.test(m.note || '')) [art, tip] = MOT.gewinn_verpasst;
   const n = Math.min(M.length - 1, i + 8), d = mat(M[n].fen, g.color) - mat(f0, g.color);
   if (M.at(-1).san.endsWith('#') && g.res === 0 && M.length - i <= 12) { const z = nr(M.length - 1) - nr(i); out.push(z < 1 ? 'Direkt danach warst du matt.' : z < 2 ? 'Einen Zug später warst du matt.' : `${['', '', 'Zwei', 'Drei', 'Vier', 'Fünf', 'Sechs'][z]} Züge später warst du matt.`); }
   else if (d <= -2) out.push(`Bis Zug ${nr(n)} hast du unterm Strich Material verloren, etwa so viel wert wie ${WERT(-d)}.`);
@@ -50,9 +51,13 @@ export function fazit(g) {
 }
 
 // Rückblick auf einen Tag: Was war in den verlorenen Partien am häufigsten entscheidend?
-export function rueckblick(list) {
-  const L = list.filter(g => !g.raw && g.moves?.length).map(g => ({ g, f: fazit(g) })), v = L.filter(x => x.g.res === 0), B = v.length ? v : L, Z = {};
-  for (const x of B) { const k = x.f.zeit ? 'Auf Zeit verloren' : x.f.art, z = (Z[k] ||= { art: k, n: 0, d: 0, bsp: x }); z.n++; z.d += x.f.d || 0; if ((x.f.d || 0) > (z.bsp.f.d || 0)) z.bsp = x; }
-  const top = Object.values(Z).sort((a, b) => b.n - a.n || b.d - a.d)[0], ac = L.map(x => x.g.acc?.u).filter(x => x != null);
-  return { n: list.length, fertig: L.length, s: list.filter(g => g.res === 1).length, u: list.filter(g => g.res === .5).length, v: list.filter(g => g.res === 0).length, von: B.length, top, acc: ac.length ? ac.reduce((a, b) => a + b, 0) / ac.length : null };
+const ZEIT = 'Auf Zeit verloren', ZT = 'Teil dir die Zeit ein: bei einfachen Zügen schnell spielen, nachdenken nur, wenn etwas droht oder geschlagen werden kann.';
+export function rueckblick(list, F = fazit) {
+  const L = list.filter(g => !g.raw && g.moves?.length).map(g => ({ g, f: F(g) })), v = L.filter(x => x.g.res === 0), B = v.length ? v : L.filter(x => x.f.ply), Z = {}, N = k => list.filter(g => g.res === k).length;
+  if (!L.length) return null;
+  for (const x of B) { const k = x.f.zeit ? ZEIT : x.f.art, z = (Z[k] ||= { art: k, n: 0, d: 0, bsp: x }); z.n++; z.d += x.f.d || 0; if ((x.f.d || 0) > (z.bsp.f.d || 0)) z.bsp = x; }
+  const top = Object.values(Z).sort((a, b) => b.n - a.n || b.d - a.d)[0], ac = L.map(x => x.g.acc?.u).filter(x => x != null), n = top?.n, V = v.length; if (top) top.tip = top.art === ZEIT ? ZT : top.bsp.f.tip;
+  const kurz = !top ? 'Keine groben Fehler' : !V ? `Keine Niederlage, größter Fehler: ${top.art}` : V === 1 ? 'Entscheidend in deiner Niederlage' : n > 1 ? `In ${n} von ${V} Niederlagen entscheidend` : `${V} Niederlagen, jede aus anderem Grund`;
+  const text = !top ? 'Du hast an diesem Tag keinen groben Fehler gemacht.' : !V ? 'Verloren hast du nicht. Das war dein größter Fehler an diesem Tag.' : V === 1 ? 'Das hat deine einzige Niederlage entschieden.' : n > 1 ? `Das war dein Hauptproblem: Es hat ${n} von ${V} Niederlagen entschieden.` : `Ein klares Muster gab es nicht, deine ${V} Niederlagen hatten verschiedene Gründe. Am teuersten war dieser Fehler.`;
+  return { n: list.length, offen: list.length - L.length, s: N(1), u: N(.5), v: N(0), top, kopf: !top || !V ? 'Gut gespielt' : top.art, kurz, text, acc: ac.length ? ac.reduce((a, b) => a + b, 0) / ac.length : null };
 }

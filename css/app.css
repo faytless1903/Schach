@@ -306,3 +306,6 @@ a{color:var(--ink)}
 .clk.gen{display:flex;align-items:baseline;gap:7px}.clk.gen small{font-size:13px;font-weight:500;color:var(--mute)}
 .ct{row-gap:0;padding:8px 16px}.ct button{min-height:40px;font-size:15px;font-weight:700;text-align:center}.ct .nm{text-align:left;font-weight:500;color:var(--ink)}.ct button:disabled{opacity:.4}.ct button:not(:disabled){cursor:pointer}@media(hover:hover){.ct .nm:not(:disabled):hover{text-decoration:underline}}
 .clk.gen{flex:none;white-space:nowrap}.pbar>div:has(>.nm){min-width:0}.pbar .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* Partienliste: größter Fehler je Partie, Tagesrückblick als erste Zeile */
+.game p>small{display:block;line-height:1.35}.game p>.ma{color:var(--ink)}.game p>.el{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.game.rv,.game.rv:hover{background:var(--up)}.game.rv .el{white-space:normal}.game.rv p{grid-column:span 2}.rv .res{background:var(--navy)}.rv .res svg{width:18px;height:18px}

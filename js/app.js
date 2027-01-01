@@ -10,7 +10,7 @@ import { SET_NAMES } from './pieces.js';
 import * as Cloud from './cloud.js';
 import { THEMES, mainTheme, pick } from './taktik.js';
 import { analyse, MOT } from './stats.js';
-import { fazit } from './fazit.js';
+import { fazit, rueckblick } from './fazit.js';
 import { LOGO, settled } from './intro.js';
 
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -386,8 +386,19 @@ const step = `<button type="button" data-elo="-50" aria-label="Gegner schwächer
 const running = () => S.cur && !S.cur.none && S.cur.moves?.length;
 const KIND = { rapid: 'Rapid', blitz: 'Blitz', bullet: 'Bullet', daily: 'Tagespartie' };
 const day = ts => { const d = new Date(ts), t = new Date(), k = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / DAY); return k === 0 ? 'Heute' : k === 1 ? 'Gestern' : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', ...(d.getFullYear() !== t.getFullYear() ? { year: 'numeric' } : {}) }); };
-const gameRow = (g, time) => `<button class="game" data-g="${esc(g.id)}"><span class="res ${g.res === 1 ? 'w' : g.res ? 'd' : 'l'}" aria-label="${g.res === 1 ? 'Gewonnen' : g.res ? 'Remis' : 'Verloren'}">${g.res === 1 ? '+' : g.res ? '=' : '−'}</span><p>${esc(g.op || 'Freies Spiel')}<br><small>${g.opp ? `${esc(g.opp)} (${g.elo})` : `Bot ${g.elo}${g.mode === 'rated' ? '' : ', Lernpartie'}`} · ${g.raw ? (g.id === job ? 'wird gerade analysiert' : 'wartet auf Analyse') : pct(g.acc?.u) + ' % genau'}</small></p><small class="r">${time === true ? new Date(g.ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : day(g.ts)}</small>${ic('right')}</button>`;
-const byDay = l => { let o = '', d = ''; for (const g of l) { const k = day(g.ts); if (k !== d) { o += `${d ? '</div>' : ''}<h2 class="dayh">${k}</h2><div class="list">`; d = k; } o += gameRow(g, true); } return o + '</div>'; };
+const FZ = new WeakMap(), fz = g => { if (!FZ.has(g)) FZ.set(g, fazit(g)); return FZ.get(g); }; // Liste wird oft neu gezeichnet: je Partie nur einmal rechnen
+const gameRow = (g, time) => { const f = !g.raw && g.moves?.length ? fz(g) : null;
+  return `<button class="game" data-g="${esc(g.id)}"><span class="res ${g.res === 1 ? 'w' : g.res ? 'd' : 'l'}" aria-label="${g.res === 1 ? 'Gewonnen' : g.res ? 'Remis' : 'Verloren'}">${g.res === 1 ? '+' : g.res ? '=' : '−'}</span><p>${esc(g.op || 'Freies Spiel')}${f ? `<small class="ma">${f.ply ? `Zug ${f.no}: ` : ''}${esc(f.art)}</small>` : ''}<small class="el">${g.raw ? (g.id === job ? 'wird gerade analysiert' : 'wartet auf Analyse') : Math.round(g.acc?.u ?? 0) + ' % genau'} · ${g.opp ? `${esc(g.opp)} (${g.elo})` : `Bot ${g.elo}${g.mode === 'rated' ? '' : ', Lernpartie'}`}</small></p><small class="r">${time === true ? new Date(g.ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : day(g.ts)}</small>${ic('right')}</button>`; };
+// Tagesrückblick: eigene Zeile oben, ab zwei Partien am Tag
+const rvRow = (k, l) => { const r = l.length > 1 && rueckblick(l, fz); return r ? `<button class="game rv" data-rv="${esc(k)}"><span class="res">${ic('stat')}</span><p>Rückblick: ${esc(r.kopf)}<small class="el">${esc(r.kurz)}</small></p>${ic('right')}</button>` : ''; };
+const perDay = l => { const m = new Map(); for (const g of l) { const k = day(g.ts); m.has(k) ? m.get(k).push(g) : m.set(k, [g]); } return m; };
+const byDay = l => [...perDay(l)].map(([k, d]) => `<h2 class="dayh">${k}</h2><div class="list">${rvRow(k, d)}${d.map(g => gameRow(g, true)).join('')}</div>`).join('');
+function review(k) {
+  const r = rueckblick(perDay(shown()).get(k) || [], fz); if (!r) return; const t = r.top, g = t?.bsp.g, f = t?.bsp.f, bild = f?.ply && t.art !== 'Auf Zeit verloren';
+  modal(`<h2>Rückblick ${k === 'Heute' || k === 'Gestern' ? k.toLowerCase() : k}</h2><p class="note">${r.n} Partien: ${[[r.s, 'gewonnen'], [r.u, 'remis'], [r.v, 'verloren']].filter(x => x[0]).map(x => x.join(' ')).join(', ')}<br>Genauigkeit im Schnitt: ${pct(r.acc)} %${r.offen ? `<br>${r.offen} ${r.offen === 1 ? 'Partie wird' : 'Partien werden'} noch analysiert` : ''}</p><p class="fzt">${t ? `<b>${esc(t.art)}.</b> ` : ''}${esc(r.text)}</p>
+  ${bild ? `<div class="fz"><div class="lt"><div class="mb" role="img" aria-label="Stellung vor dem Zug, Pfeil zeigt den besseren Zug">${mini(f.fen, g.color === 'b', f.uci, f.best)}</div><div><span class="kick">${t.n > 1 ? 'Beispiel' : f.kick}</span><h2>Zug ${f.no}: ${f.san}</h2><p class="note">gegen ${g.opp ? esc(g.opp) : `Bot ${g.elo}`}</p></div></div><p>${esc(CC.neutral(f.note))}</p></div>` : ''}${t?.tip ? `<p class="fzt"><b>Merke:</b> ${esc(t.tip)}</p>` : ''}
+  ${bild ? '<button class="btn go" data-a="at">Zu diesem Zug</button>' : ''}<button class="btn${bild ? '' : ' go'}" data-a="x">Schließen</button>`, a => { if (a === 'at') openGame(g.id, f.ply); });
+}
 const allGames = () => [...S.games, ...S.raw.filter(r => !S.games.some(g => g.id === r.id))].sort((a, b) => a.ts - b.ts);
 // Startbildschirm. Am Handy ein kleines Brett: laufende Partie, sonst die Schlussstellung der letzten
 const homeBoard = () => ['bK', 'wN', 'wQ', 'bR'].map(k => `<i>${pimg(k)}</i>`).join(''); // Vier Felder als Erkennungszeichen, keine Stellung
@@ -530,8 +541,9 @@ function pasteDump() {
 }
 const dt = ts => new Date(ts).toLocaleDateString('de-DE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 let src = '';
+const shown = () => { const all = allGames().reverse(); return !src || !all.some(g => g.opp) || !all.some(g => !g.opp) ? all : all.filter(g => (src === 'cc') === !!g.opp); };
 function games() {
-  const all = allGames().reverse(), mix = all.some(g => g.opp) && all.some(g => !g.opp), l = !mix || !src ? all : all.filter(g => (src === 'cc') === !!g.opp); $('page').innerHTML = `<div class="wrap"><h1>Partien</h1>${mix ? `<div class="seg">${[['', 'Alle'], ['bot', 'Gegen Bot'], ['cc', 'chess.com']].map(([k, t]) => `<button data-src="${k}" class="${src === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}${l.length ? `<div class="days">${byDay(l)}</div>` : `<div class="card stack"><p>Noch keine Partie gespielt. Jede beendete Partie landet hier mit kompletter Analyse.</p><button class="btn go" data-a="play">Erste Partie spielen</button></div>`}</div>`;
+  const all = allGames().reverse(), mix = all.some(g => g.opp) && all.some(g => !g.opp), l = shown(); $('page').innerHTML = `<div class="wrap"><h1>Partien</h1>${mix ? `<div class="seg">${[['', 'Alle'], ['bot', 'Gegen Bot'], ['cc', 'chess.com']].map(([k, t]) => `<button data-src="${k}" class="${src === k ? 'on' : ''}">${t}</button>`).join('')}</div>` : ''}${l.length ? `<div class="days">${byDay(l)}</div>` : `<div class="card stack"><p>Noch keine Partie gespielt. Jede beendete Partie landet hier mit kompletter Analyse.</p><button class="btn go" data-a="play">Erste Partie spielen</button></div>`}</div>`;
 }
 function me() {
   const c = S.cfg, h = ratings(), g = S.games, w = g.filter(x => x.res === 1).length, ac = g.slice(-10).map(x => x.acc?.u).filter(x => x != null), sw = (k, t, s) => `<button class="lrow swr" role="switch" aria-checked="${!!c[k]}" data-sw="${k}"><p><b>${t}</b><small>${s}</small></p><span class="sw"></span></button>`;
@@ -548,7 +560,7 @@ function drawRating() { const s = $('rg'); if (!s) return; const h = ratings(), 
 $('page').onclick = e => {
   if (Cloud.click(e)) return; const dd = e.target.closest('[data-dump]')?.dataset.dump; if (dd) return dd === 'in' ? pasteDump() : copyDump();
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
-  if (d.a === 'own') startDrill('own'); if (d.a === 'tac') startDrill('tac'); if (d.a === 'themes') themeSheet(); if (d.a === 'play') route('play'); if (d.g) return openGame(d.g, +d.ply); if (d.src != null) { src = d.src; return games(); }
+  if (d.a === 'own') startDrill('own'); if (d.a === 'tac') startDrill('tac'); if (d.a === 'themes') themeSheet(); if (d.a === 'play') route('play'); if (d.rv) return review(d.rv); if (d.g) return openGame(d.g, +d.ply); if (d.src != null) { src = d.src; return games(); }
   if (d.sl) { const [id, i] = d.sl.split('|'); return slipDrill(id, +i); } if (d.mot) return motSheet(d.mot);
   if (d.cc) return ccClick(d.cc); if (d.a === 'sets') return modal(`<h2>Figuren</h2>${setsHtml()}<button class="btn go" data-a="ok">Fertig</button>`, () => { const y = scrollY; me(); scrollTo(0, y); });
   if (d.th) return startDrill('tac', null, d.th.split(' '));
