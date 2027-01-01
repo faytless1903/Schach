@@ -15,22 +15,22 @@ const WERT = n => (n >= 9 ? 'mindestens eine Dame' : n >= 5 ? 'ein Turm' : n >= 
 const WEICH = new Set(['stellung', 'eroeffnung', 'koenig', 'endspiel']); // Hinweise auf Prinzipien erklären keinen großen Einbruch
 // Warum der Zug schlecht war: konkret, aus Variante und Partieverlauf
 function warum(g, E, i) {
-  const M = g.moves, m = M[i], f0 = i ? M[i - 1].fen : g.fen0, out = []; let tip = MOT[m.mot] && m.mot !== 'stellung' && !/Prüfe zuerst/.test(m.note || '') ? MOT[m.mot][1] : '', hard = false;
+  const M = g.moves, m = M[i], f0 = i ? M[i - 1].fen : g.fen0, out = []; let art = MOT[m.mot]?.[0] || 'Ungenauer Plan', tip = MOT[m.mot] && m.mot !== 'stellung' && !/Prüfe zuerst/.test(m.note || '') ? MOT[m.mot][1] : '', hard = false;
   const p = i ? playLine(i > 1 ? M[i - 2].fen : g.fen0, [M[i - 1].uci], 1)[0] : null, b = m.best && playLine(f0, m.best, 1)[0], me = playLine(f0, [m.uci], 1)[0], soft = !m.note || (WEICH.has(m.mot) && (i ? E[i - 1] : 0) - E[i] >= 150);
-  if (p?.captured && b?.to === p.to && me.to !== p.to && (soft || m.mot === 'gewinn_verpasst')) { hard = true; out.push(`Dein Gegner hatte gerade ${DEIN[p.captured]} auf ${p.to} geschlagen, und du hast nicht zurückgeschlagen. Richtig war ${de(b.san)}.`); tip = 'Hat der Gegner etwas geschlagen, prüfe immer zuerst, ob du zurückschlagen kannst.'; }
+  if (p?.captured && b?.to === p.to && me.to !== p.to && (soft || m.mot === 'gewinn_verpasst')) { hard = true; art = 'Nicht zurückgeschlagen'; out.push(`Dein Gegner hatte gerade ${DEIN[p.captured]} auf ${p.to} geschlagen, und du hast nicht zurückgeschlagen. Richtig war ${de(b.san)}.`); tip = 'Hat der Gegner etwas geschlagen, prüfe immer zuerst, ob du zurückschlagen kannst.'; }
   else {
     const l = m.reply ? playLine(m.fen, m.reply, 7) : [], a = l[0];
     if (soft && a) { // Prinzip allein erklärt den Einbruch nicht: zeigen, was der Gegner dagegen hat
       const w = neutral(reason(m.fen, m.reply, { cp: -E[i] })), d = mat(l.at(-1).after, g.color) - mat(f0, g.color), x = M[i + 1]?.uci === m.reply[0];
       out.push(`Die stärkste Antwort darauf ${x ? 'war' : 'wäre'} ${de(a.san)}${x ? ', und genau so hat dein Gegner gespielt' : ''}.${w && !/aktiver/.test(w) ? ` Der Zug ${w}.` : ''}${d <= -2 ? ' Du verlierst danach Material.' : l[2] && (!w || /aktiver/.test(w)) ? ` Danach geht es zum Beispiel mit ${de(l[1].san)} und ${de(l[2].san)} weiter.` : ''}`);
-      hard = m.mot !== 'koenig'; if (hard) tip = 'Frag dich vor jedem Zug: Was ist die stärkste Antwort des Gegners?'; else out.unshift(m.note);
+      hard = m.mot !== 'koenig'; if (hard) art = 'Starke Antwort übersehen', tip = 'Frag dich vor jedem Zug: Was ist die stärkste Antwort des Gegners?'; else out.unshift(m.note);
     } else out.push(m.note);
     if (m.sol) out.push(m.sol.replace(/ Der Zug stellt [^.]*aktiver\./, ''));
   }
   const n = Math.min(M.length - 1, i + 8), d = mat(M[n].fen, g.color) - mat(f0, g.color);
   if (M.at(-1).san.endsWith('#') && g.res === 0 && M.length - i <= 12) { const z = nr(M.length - 1) - nr(i); out.push(z < 1 ? 'Direkt danach warst du matt.' : z < 2 ? 'Einen Zug später warst du matt.' : `${['', '', 'Zwei', 'Drei', 'Vier', 'Fünf', 'Sechs'][z]} Züge später warst du matt.`); }
   else if (d <= -2) out.push(`Bis Zug ${nr(n)} hast du unterm Strich Material verloren, etwa so viel wert wie ${WERT(-d)}.`);
-  return { note: out.filter(Boolean).join(' '), tip, hard };
+  return { note: out.filter(Boolean).join(' '), tip, hard, art };
 }
 export function fazit(g) {
   const M = g.moves, E = M.map(m => (g.color === 'w' ? m.v : -m.v)), lost = g.res === 0, won = g.res === 1, end = E.at(-1), text = [], lead = [];
@@ -42,9 +42,17 @@ export function fazit(g) {
   if (!won && k && top >= 300) text.push(top >= 9000 ? `Davor hattest du sogar ein Matt auf dem Brett, in Zug ${nr(at)}.` : `Davor standest du klar besser, am deutlichsten in Zug ${nr(at)}.`);
   else if (lost && k && !k.turn && k.v < .42) text.push('Du standest vorher schon schlechter. Es war nicht ein einzelner Zug, sondern mehrere Fehler nacheinander.');
   if (!k) text.push(lost && end <= -150 ? 'Einen groben Fehler gab es nicht. Du hast die Partie durch mehrere kleine Ungenauigkeiten verloren.' : 'Einen groben Fehler hast du nicht gemacht.');
-  if (!k) return { title: lost ? 'Warum du verloren hast' : won ? 'Warum du gewonnen hast' : 'Remis', lead, text };
+  if (!k) return { title: lost ? 'Warum du verloren hast' : won ? 'Warum du gewonnen hast' : 'Remis', lead, text, art: lost && /^Zeit/.test(g.why) && end > -150 ? 'Auf Zeit verloren' : lost ? 'Viele kleine Ungenauigkeiten' : 'Kein grober Fehler' };
   const m = M[k.i], y = warum(g, E, k.i), same = bad.filter(x => x.mot === m.mot).length;
   if (same > 1 && !y.hard && MOT[m.mot] && m.mot !== 'stellung') text.push(`„${MOT[m.mot][0]}“ kam in dieser Partie ${same}-mal vor.`); else if (bad.length > 2) text.push(`Insgesamt hattest du ${bad.length} Fehler.`);
   return { title: lost ? 'Warum du verloren hast' : won ? 'Warum du gewonnen hast' : 'Warum es Remis wurde', lead, text, ply: k.i + 1, no: nr(k.i), san: de(m.san), kick: eng ? 'Entscheidender Fehler' : 'Größter Fehler', from: k.i ? E[k.i - 1] : 0, to: E[k.i], fen: k.i ? M[k.i - 1].fen : g.fen0, uci: m.uci, best: m.best?.[0],
-    note: y.note, tip: y.tip };
+    note: y.note, tip: y.tip, art: y.art, d: k.d, zeit: lost && /^Zeit/.test(g.why) && end > -150 };
+}
+
+// Rückblick auf einen Tag: Was war in den verlorenen Partien am häufigsten entscheidend?
+export function rueckblick(list) {
+  const L = list.filter(g => !g.raw && g.moves?.length).map(g => ({ g, f: fazit(g) })), v = L.filter(x => x.g.res === 0), B = v.length ? v : L, Z = {};
+  for (const x of B) { const k = x.f.zeit ? 'Auf Zeit verloren' : x.f.art, z = (Z[k] ||= { art: k, n: 0, d: 0, bsp: x }); z.n++; z.d += x.f.d || 0; if ((x.f.d || 0) > (z.bsp.f.d || 0)) z.bsp = x; }
+  const top = Object.values(Z).sort((a, b) => b.n - a.n || b.d - a.d)[0], ac = L.map(x => x.g.acc?.u).filter(x => x != null);
+  return { n: list.length, fertig: L.length, s: list.filter(g => g.res === 1).length, u: list.filter(g => g.res === .5).length, v: list.filter(g => g.res === 0).length, von: B.length, top, acc: ac.length ? ac.reduce((a, b) => a + b, 0) / ac.length : null };
 }

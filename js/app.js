@@ -386,7 +386,7 @@ const step = `<button type="button" data-elo="-50" aria-label="Gegner schwächer
 const running = () => S.cur && !S.cur.none && S.cur.moves?.length;
 const KIND = { rapid: 'Rapid', blitz: 'Blitz', bullet: 'Bullet', daily: 'Tagespartie' };
 const day = ts => { const d = new Date(ts), t = new Date(), k = Math.round((new Date(t.getFullYear(), t.getMonth(), t.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / DAY); return k === 0 ? 'Heute' : k === 1 ? 'Gestern' : d.toLocaleDateString('de-DE', { day: 'numeric', month: 'long', ...(d.getFullYear() !== t.getFullYear() ? { year: 'numeric' } : {}) }); };
-const gameRow = (g, time) => `<button class="game" data-g="${esc(g.id)}"><span class="res ${g.res === 1 ? 'w' : g.res ? 'd' : 'l'}" aria-label="${g.res === 1 ? 'Gewonnen' : g.res ? 'Remis' : 'Verloren'}">${g.res === 1 ? '+' : g.res ? '=' : '−'}</span><p>${esc(g.op || 'Freies Spiel')}<br><small>${g.opp ? `${esc(g.opp)} (${g.elo})` : `Bot ${g.elo}${g.mode === 'rated' ? '' : ', Lernpartie'}`} · ${g.raw ? 'noch nicht analysiert' : pct(g.acc?.u) + ' % genau'}</small></p><small class="r">${time === true ? new Date(g.ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : day(g.ts)}</small>${ic('right')}</button>`;
+const gameRow = (g, time) => `<button class="game" data-g="${esc(g.id)}"><span class="res ${g.res === 1 ? 'w' : g.res ? 'd' : 'l'}" aria-label="${g.res === 1 ? 'Gewonnen' : g.res ? 'Remis' : 'Verloren'}">${g.res === 1 ? '+' : g.res ? '=' : '−'}</span><p>${esc(g.op || 'Freies Spiel')}<br><small>${g.opp ? `${esc(g.opp)} (${g.elo})` : `Bot ${g.elo}${g.mode === 'rated' ? '' : ', Lernpartie'}`} · ${g.raw ? (g.id === job ? 'wird gerade analysiert' : 'wartet auf Analyse') : pct(g.acc?.u) + ' % genau'}</small></p><small class="r">${time === true ? new Date(g.ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : day(g.ts)}</small>${ic('right')}</button>`;
 const byDay = l => { let o = '', d = ''; for (const g of l) { const k = day(g.ts); if (k !== d) { o += `${d ? '</div>' : ''}<h2 class="dayh">${k}</h2><div class="list">`; d = k; } o += gameRow(g, true); } return o + '</div>'; };
 const allGames = () => [...S.games, ...S.raw.filter(r => !S.games.some(g => g.id === r.id))].sort((a, b) => a.ts - b.ts);
 // Startbildschirm. Am Handy ein kleines Brett: laufende Partie, sonst die Schlussstellung der letzten
@@ -557,7 +557,7 @@ $('page').onclick = e => {
 };
 
 /* ---------- chess.com ---------- */
-let ccBusy = false, ccMsg = '', ccTry = '', ccAt = 0, job = null, want = null, auto = 5; const queue = [];
+let ccBusy = false, ccMsg = '', ccTry = '', ccAt = 0, job = null, want = null;
 const ccCard = () => {
   const c = S.cc; if (!c?.u) return `<div class="card stack"><h2>chess.com verbinden</h2><p class="note">Deine Partien von dort landen hier mit Analyse und zählen in deiner Fehlerstatistik. Kein Passwort nötig.</p><form id="ccForm" class="ccf"><input id="ccIn" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" enterkeyhint="go" value="${esc(ccTry)}" placeholder="Profil-Link oder Benutzername" aria-label="chess.com Profil-Link oder Benutzername"><button class="btn go" ${ccBusy ? 'disabled' : ''}>${ccBusy ? 'Lädt' : 'Verbinden'}</button></form>${ccMsg ? `<p class="bad" role="alert">${esc(ccMsg)}</p>` : ''}</div>`;
   const left = S.raw.length, n = S.games.filter(g => g.opp).length;
@@ -569,7 +569,7 @@ async function ccSync(name, manual) {
   const u = name || S.cc?.u; if (!u || ccBusy || (!manual && Date.now() - ccAt < 3e5)) return; ccBusy = true; ccMsg = ''; ccAt = Date.now(); if (manual) { document.activeElement?.blur(); ccDraw(); }
   try {
     const x = await CC.load(u, id => S.games.some(g => g.id === id) || S.raw.some(g => g.id === id)); if (!name && S.cc?.u !== u) return;
-    saveCC({ u, r: x.r, at: Date.now() }); saveRaw([...S.raw, ...x.games].filter(r => !S.games.some(g => g.id === r.id)).sort((a, b) => b.ts - a.ts).slice(0, 40)); auto = Math.max(auto, name ? 5 : 3);
+    saveCC({ u, r: x.r, at: Date.now() }); saveRaw([...S.raw, ...x.games].filter(r => !S.games.some(g => g.id === r.id)).sort((a, b) => b.ts - a.ts).slice(0, 40));
     if (manual) toast(x.games.length ? `${x.games.length} neue ${x.games.length === 1 ? 'Partie' : 'Partien'} von chess.com` : 'Keine neuen Partien'); else if (x.games.length) toast(`${x.games.length} neue ${x.games.length === 1 ? 'Partie' : 'Partien'} von chess.com`);
   } catch (e) { if (manual || !S.cc?.u) ccMsg = e.message; } finally { ccBusy = false; redraw(); work(); }
 }
@@ -578,14 +578,14 @@ function ccClick(k) {
   if (k === 'off') modal('<h2>chess.com trennen?</h2><p class="note">Bereits analysierte Partien bleiben erhalten.</p><button class="btn go" data-a="y">Trennen</button><button class="btn" data-a="n">Verbunden bleiben</button>', a => { if (a === 'y') { saveCC({ u: '', at: Date.now() }); saveRaw([]); ccMsg = ''; ccDraw(); } });
 }
 $('page').addEventListener('submit', e => { if (e.target.id !== 'ccForm') return; e.preventDefault(); const t = ccTry = $('ccIn').value, u = CC.userOf(t); if (u) return ccSync(u, true); $('ccIn').blur(); ccMsg = t.trim() ? 'In diesem Link steht kein Benutzername. Gib einfach deinen chess.com-Namen ein.' : 'Gib deinen Link oder Namen ein.'; ccDraw(); });
-// Auswertung im Hintergrund mit der zweiten Engine: angetippte Partie zuerst, sonst die neuesten. Pausiert, solange du spielst.
+// Auswertung im Hintergrund mit der zweiten Engine: angetippte Partie zuerst, danach alle offenen ab der neuesten. Pausiert, solange du spielst.
 async function work() {
-  if (job) return; const id = want && S.raw.some(g => g.id === want) ? want : auto > 0 ? [...S.raw].sort((a, b) => b.ts - a.ts)[0]?.id : null, g = S.raw.find(x => x.id === id); if (!g) return; job = id; if (id !== want) auto--;
+  if (job) return; const id = want && S.raw.some(g => g.id === want) ? want : [...S.raw].sort((a, b) => b.ts - a.ts)[0]?.id, g = S.raw.find(x => x.id === id); if (!g) return; job = id; if (page === 'games' && phase === 'setup') redraw();
   await livReady; let ok = false;
   try {
     const r = await CC.study(g, liv, async () => { while (phase === 'play') await sleep(500); if (want && want !== id) throw 0; if (!S.raw.some(x => x.id === id)) throw 0; }, p => { const b = $('anBar'); if (b && want === id) b.style.width = p * 100 + '%'; });
     saveGame(r); saveRaw(S.raw.filter(x => x.id !== id)); ok = true;
-  } catch (e) { if (e) { console.warn('Analyse', e); saveRaw(S.raw.filter(x => x.id !== id)); if (want === id) { want = null; $('modal').hidden = true; toast('Diese Partie lässt sich nicht auswerten'); } } else auto++; }
+  } catch (e) { if (e) { console.warn('Analyse', e); saveRaw(S.raw.filter(x => x.id !== id)); if (want === id) { want = null; $('modal').hidden = true; toast('Diese Partie lässt sich nicht auswerten'); } } }
   job = null; if (ok && want === id) { want = null; $('modal').hidden = true; openGame(id); } else if (ok) redraw(); work();
 }
 let back = 'play', backY = 0; // wohin „Fertig“ nach der Analyse führt

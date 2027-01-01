@@ -24,7 +24,7 @@ function convert(x, u) {
     op: opening(h.map(m => m.san)).name, moves: h.map(m => ({ san: m.san, uci: m.lan, fen: m.after, by: m.color === color ? 'u' : 'b', v: 0 })), slips: [], raw: true };
 }
 // Ratings und die neuesten Partien holen; nacheinander, wie chess.com es verlangt
-export async function load(name, have, max = 20) {
+export async function load(name, have, max = 30) {
   const u = name.toLowerCase(); let st; try { st = await get(API + u + '/stats'); } catch (e) { throw e.message === '404' ? Error(`Den Benutzer „${name}“ gibt es bei chess.com nicht.`) : e; }
   const r = {}; for (const k of ['rapid', 'blitz', 'bullet', 'daily']) if (st['chess_' + k]?.last) r[k] = st['chess_' + k].last.rating;
   let ar = []; try { ar = (await get(API + u + '/games/archives')).archives || []; } catch (e) { if (e.message !== '404') throw e; }
@@ -36,12 +36,14 @@ export async function load(name, have, max = 20) {
 const NEU = [[/Jetzt kann ich dich/g, 'Jetzt kann dich der Gegner'], [/und hole mir danach/g, 'und holt sich danach'], [/Ich spiele als Nächstes (\S+) und gewinne/g, 'Der Gegner spielt als Nächstes $1 und gewinnt'], [/Ich spiele/g, 'Der Gegner spielt'], [/Ich habe/g, 'Der Gegner hat'], [/Ich kann/g, 'Der Gegner kann'], [/Danach kann ich/g, 'Danach kann der Gegner'], [/was ich als Nächstes angreife/g, 'was er als Nächstes angreift'], [/über die ich angreifen/g, 'über die der Gegner angreifen'], [/öffnet mir/g, 'öffnet dem Gegner'], [/eher mir/g, 'eher dem Gegner'], [/gibt mir/g, 'gibt dem Gegner'], [/\bmeine Dame/g, 'die Dame'], [/(^|[^r] )mein (Bauer|Springer|Läufer|Turm|König)/g, '$1der $2'], [/\bMein (Damenzug|Turmzug)/g, 'Der $1']];
 export const neutral = s => NEU.reduce((t, [a, b]) => t.replace(a, b), s || '');
 // Partie Zug für Zug bewerten. wait: hält an, solange gespielt wird
-const CACHE = new Map();
+const CACHE = new Map(), K = 'sgc.an'; // angefangene Auswertung überlebt das Schließen der App
+const merk = (id, L) => { try { localStorage.setItem(K, JSON.stringify({ id, L: L.map(x => x.map(l => ({ ...l, pv: l.pv.slice(0, 12) }))) })); } catch { /* Speicher voll: dann eben von vorn */ } };
+const hole = id => { try { const x = JSON.parse(localStorage.getItem(K)); return x?.id === id && Array.isArray(x.L) ? x.L : []; } catch { return []; } };
 export async function study(g, eng, wait, onProg = () => {}) {
-  const L = CACHE.get(g.id) || []; CACHE.set(g.id, L); const M = g.moves, U = M.map(m => m.uci), sans = M.map(m => m.san), end = new Chess(M.at(-1).fen);
+  const L = CACHE.get(g.id) || hole(g.id); CACHE.set(g.id, L); const M = g.moves, U = M.map(m => m.uci), sans = M.map(m => m.san), end = new Chess(M.at(-1).fen);
   const last = end.isCheckmate() ? 'mate' : end.isGameOver() ? 'draw' : null;
   for (let i = L.length; i <= M.length; i++) { await wait(); if (i === M.length && last) break;
-    L[i] = (await eng.search({ fen: START, moves: U.slice(0, i), multipv: M[i]?.by === 'u' ? 3 : 2, depth: eng.slow ? 8 : 12, movetime: 700 })).lines; onProg(i / M.length); }
+    L[i] = (await eng.search({ fen: START, moves: U.slice(0, i), multipv: M[i]?.by === 'u' ? 3 : 2, depth: eng.slow ? 8 : 12, movetime: 700 })).lines; onProg(i / M.length); if (i % 6 === 5) merk(g.id, L); }
   const g2 = JSON.parse(JSON.stringify(g)); delete g2.raw; const c = new Chess(); g2.slips = [];
   g2.moves.forEach((m, i) => {
     const fen = c.fen(), legal = c.moves().length, mv = c.move({ from: m.uci.slice(0, 2), to: m.uci.slice(2, 4), promotion: m.uci[4] }), before = L[i] || [], reply = i + 1 === M.length && last ? null : L[i + 1]?.[0], av = reply ? -val(reply) : i + 1 === M.length && last === 'mate' ? 9999 : 0;
@@ -51,5 +53,5 @@ export async function study(g, eng, wait, onProg = () => {}) {
     const ex = explain({ fen, move: mv, before, reply, afterV: av, prev, cls: k.cls, ply: i, sans: s }); Object.assign(m, { note: neutral(ex.note), sol: neutral(ex.solution), mot: ex.mot, reply: reply?.pv.slice(0, 7), alt: before.slice(0, 3).map(l => ({ pv: l.pv.slice(0, 5), cp: l.cp, mate: l.mate })) });
     if (BAD.has(k.cls)) g2.slips.push({ fen, uci: m.uci, best: m.best, cls: k.cls, note: m.note, sol: m.sol, mot: ex.mot, loss: m.loss });
   });
-  g2.acc = { u: accuracy(g2.moves, 'u'), b: accuracy(g2.moves, 'b') }; CACHE.delete(g.id); return g2;
+  g2.acc = { u: accuracy(g2.moves, 'u'), b: accuracy(g2.moves, 'b') }; CACHE.delete(g.id); localStorage.removeItem(K); return g2;
 }
